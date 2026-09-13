@@ -1,0 +1,14 @@
+{
+  "name": "app/evofit_gym",
+  "description": "Sistema de gestión de clientes y asistencias",
+  "authors": [{
+    "name": "evofit",
+    "email": "evofit@email.com"
+  }],
+  "require": {},
+  "autoload": {
+    "psr-4": {
+      "Evofit\\": "app/"
+    }
+  }
+}
