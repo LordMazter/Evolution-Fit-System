@@ -7,29 +7,26 @@ use Evofit\Models\Usuario;
 
 class ControllerUser
 {
-  // Verifica que exista una sesión activa y que pertenezca al rol Manager
-  private function checkManagerAccess() {
+  // User administration is restricted to administrators.
+  private function checkAdminAccess() {
     if (!isset($_SESSION['user_id'])) {
         header("Location: /evofit/login");
         exit();
     }
     
-    // Si su rol en sesión no es 'manager', denegar acceso redirigiendo al home/asistencia
-    if ($_SESSION['rol'] !== 'manager') {
-        header("Location: /evofit/asistencia");
+    if (($_SESSION['rol'] ?? null) !== 'administrador') {
+        header("Location: /evofit/entrenadores/bandeja");
         exit();
     }
   }
   
   // Muestra la lista completa de empleados (Vista Principal)
   public function index() {
-    $this->checkManagerAccess();
+    $this->checkAdminAccess();
     
-    /* Recperamos los mensajes flash temporales de la sesión si existen
     $success = $_SESSION['flash_success'] ?? null;
     $error = $_SESSION['flash_error'] ?? null;
-    
-    unset($_SESSION['flash_success'], $_SESSION['flash_error']);*/
+    unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     
     // #MODELO: Extraer el personal activo de la Base de Datos
     $usuarios = Usuario::getAll();
@@ -38,7 +35,7 @@ class ControllerUser
 
   // Procesa el formulario de creación enviado desde el Modal
   public function crear() {
-    $this->checkManagerAccess();
+    $this->checkAdminAccess();
     
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/usuarios");
@@ -51,15 +48,15 @@ class ControllerUser
     $password       = trim($_POST['password'] ?? '');
     $id_rol         = (int)($_POST['id_rol'] ?? 0);
     
-    if (empty($nombre_usuario) || empty($cedula) || empty($password) || $id_rol === 0) {
-      $error = "Todos los campos son obligatorios para registrar al personal.";
+    if (empty($nombre_usuario) || empty($cedula) || empty($password) || !Usuario::isSupportedRole($id_rol)) {
+      $_SESSION['flash_error'] = "Completa los campos obligatorios y selecciona uno de los roles habilitados.";
       header("Location: /evofit/usuarios");
       exit();
     }
     
     // Validar si la cédula ya se encuentra registrada en el sistema
     if (Usuario::findById($cedula) !== false) {
-      $error = "Ya existe un empleado registrado con la cédula {$cedula}.";
+      $_SESSION['flash_error'] = "Ya existe un empleado registrado con la cédula {$cedula}.";
       header("Location: /evofit/usuarios");
       exit();
     }
@@ -78,7 +75,7 @@ class ControllerUser
   }
   
   public function edit() {
-    $this->checkManagerAccess();
+    $this->checkAdminAccess();
     
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/usuarios");
@@ -91,8 +88,8 @@ class ControllerUser
     $password       = trim($_POST['password'] ?? '');
     $id_rol         = (int)($_POST['id_rol'] ?? 0);
     
-    if ($id_usuario === 0 || empty($nombre_usuario) || empty($cedula) || $id_rol === 0) {
-      $_SESSION['flash_error'] = "Los campos obligatorios no pueden quedar vacíos.";
+    if ($id_usuario === 0 || empty($nombre_usuario) || empty($cedula) || !Usuario::isSupportedRole($id_rol)) {
+      $_SESSION['flash_error'] = "Completa los campos obligatorios y selecciona uno de los roles habilitados.";
       header("Location: /evofit/usuarios");
       exit();
     }
@@ -123,7 +120,7 @@ class ControllerUser
   
   // Realiza el borrado lógico (Soft Delete) del empleado
   public function eliminar() {
-    $this->checkManagerAccess();
+    $this->checkAdminAccess();
     
     // Recuperar el ID desde los parámetros de la URL (?id=X)
     $id_usuario = (int)($_GET['id'] ?? 0);

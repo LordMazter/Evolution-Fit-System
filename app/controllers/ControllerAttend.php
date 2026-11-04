@@ -14,6 +14,10 @@ class ControllerAttend
       header("Location: /evofit/login");
       exit();
     }
+    if (!in_array($_SESSION['rol'] ?? null, ['recepcionista', 'administrador'], true)) {
+      header("Location: /evofit/entrenadores/bandeja");
+      exit();
+    }
   }
 
   // Datatable de Asistencias

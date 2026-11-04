@@ -8,6 +8,23 @@ use PDO;
 
 class Usuario
 {
+  public const ROLE_ADMINISTRADOR = 1;
+  public const ROLE_RECEPCIONISTA = 2;
+  public const ROLE_ENTRENADOR = 3;
+
+  public static function getRoleName($id_rol) {
+    return match ((int)$id_rol) {
+      self::ROLE_ADMINISTRADOR => 'administrador',
+      self::ROLE_RECEPCIONISTA => 'recepcionista',
+      self::ROLE_ENTRENADOR => 'entrenador',
+      default => null
+    };
+  }
+
+  public static function isSupportedRole($id_rol) {
+    return self::getRoleName($id_rol) !== null;
+  }
+
   // Buscar un usuario por su cédula (Usado en el Login)
   public static function findById($cedula) {
     $db = Database::getConnection();
@@ -29,13 +46,19 @@ class Usuario
     $sql = "
       SELECT 
         u.id_usuario, 
+        u.id_rol,
         u.nombre_usuario, 
         u.usuario, 
-        r.nombre_rol 
+        CASE u.id_rol
+          WHEN 1 THEN 'administrador'
+          WHEN 2 THEN 'recepcionista'
+          WHEN 3 THEN 'entrenador'
+        END AS nombre_rol
       FROM usuario u 
       INNER JOIN 
         rol r ON u.id_rol = r.id_rol
       WHERE u.activo = 1
+        AND u.id_rol IN (1, 2, 3)
       ORDER BY u.id_usuario DESC
     ";
     return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
@@ -44,6 +67,10 @@ class Usuario
   /*=================== METODOS CRUD ==================*/
   // Registrar un nuevo empleado en el sistema
   public static function create($id_rol, $nombre_usuario, $cedula, $password) {
+    if (!self::isSupportedRole($id_rol)) {
+      return false;
+    }
+
     $db = Database::getConnection();
     
     // #SEGURIDAD: Encriptamos la contraseña con BCRYPT antes de guardarla
@@ -75,9 +102,13 @@ class Usuario
   
   // Actualizar datos del usuario (empleado)
   public static function update($id_usuario, $id_rol, $nombre_usuario, $cedula, $password = null) {
+    if (!self::isSupportedRole($id_rol)) {
+      return false;
+    }
+
     $db = Database::getConnection();
     
-    // Si el manager no introdujo una contraseña nueva, mantenemos la vieja
+    // Si el administrador no introduce una contraseña nueva, mantenemos la actual.
     if (!empty($password)) {
       $passwordHash = password_hash($password, PASSWORD_BCRYPT);
       $sql = "

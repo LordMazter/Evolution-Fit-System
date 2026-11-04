@@ -13,7 +13,7 @@ use Evofit\Helpers\Icon;
     <h2 class="fw-bold text-dark mb-0">Planes Comerciales</h2>
     <p class="text-muted small">Listado de membresías y pases disponibles para el gimnasio.</p>
   </div>
-  <?php if ($_SESSION["rol"] === "atc"): ?>
+  <?php if (in_array($_SESSION["rol"], ["recepcionista", "administrador"], true)): ?>
   <button class="btn btn-dark fw-bold" data-bs-toggle="modal" data-bs-target="#modalPlan">+ Nuevo Plan</button>
   <?php endif; ?>
 </div>
@@ -44,7 +44,7 @@ use Evofit\Helpers\Icon;
               <?= nl2br(htmlentities($p['descripcion_plan'] ?? 'Sin descripción.')) ?>
             </p>
             
-            <?php if ($_SESSION["rol"] === "atc"): ?>
+            <?php if (in_array($_SESSION["rol"], ["recepcionista", "administrador"], true)): ?>
               <div class="d-flex mt-3 gap-2">
                 <button class="btn btn-sm btn-dark w-100 fw-bold" data-bs-toggle="modal" data-bs-target="#modalEditarPlan<?= $p['id_plan'] ?>">Editar</button>
                 <a href="/evofit/planes/eliminar?id=<?= $p['id_plan'] ?>" 

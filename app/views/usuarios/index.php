@@ -26,7 +26,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
       Personal y credenciales del sistema EvoFit
     </p>
   </div>
-  <?php if ($_SESSION["rol"] === "manager"): ?>
+  <?php if ($_SESSION["rol"] === "administrador"): ?>
   <button class="btn btn-dark fw-bold" data-bs-toggle="modal" data-bs-target="#modalUsuario">+ Nuevo Empleado</button>
   <?php endif; ?>
 </div>
@@ -57,7 +57,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
             </tr>
           <?php else : ?>
           <?php foreach ($usuarios as $u): ?>
-            <?php if($u['id_usuario'] !== $_SESSION['user_id']): ?>
+            <?php if ((int)$u['id_usuario'] !== (int)$_SESSION['user_id']): ?>
             <tr class="hide-soft-focus">
               <td class="ps-4 fw-bold">
                 <?= htmlentities($u['nombre_usuario']) ?>
@@ -71,7 +71,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
                 </span>
               </td>
               <td class="text-end pe-4">
-                <?php if ($_SESSION["rol"] === "manager"): ?>
+                <?php if ($_SESSION["rol"] === "administrador"): ?>
                   <button class="btn btn-sm btn-dark me-1 focus-in" data-bs-toggle="modal" data-bs-target="#modalEditarUsuario<?= $u['id_usuario'] ?>">
                     Editar
                   </button>
@@ -113,9 +113,9 @@ require_once __DIR__ . '/../layouts/navbar.php';
                       <div class="mb-3">
                         <label class="form-label small fw-bold">Rol de Sistema</label>
                         <select name="id_rol" class="form-select" required>
-                          <option value="2" <?= $u['nombre_rol'] === 'atc' ? 'selected' : '' ?>>Atención al Cliente (ATC)</option>
-                          <option value="3" <?= $u['nombre_rol'] === 'trainer' ? 'selected' : '' ?>>Entrenador (Trainer)</option>
-                          <option value="1" <?= $u['nombre_rol'] === 'manager' ? 'selected' : '' ?>>Gerente / Administrador (Manager)</option>
+                          <option value="2" <?= (int)$u['id_rol'] === 2 ? 'selected' : '' ?>>Recepcionista</option>
+                          <option value="3" <?= (int)$u['id_rol'] === 3 ? 'selected' : '' ?>>Entrenador</option>
+                          <option value="1" <?= (int)$u['id_rol'] === 1 ? 'selected' : '' ?>>Administrador</option>
                         </select>
                       </div>
                     </div>
@@ -161,9 +161,9 @@ require_once __DIR__ . '/../layouts/navbar.php';
           <div class="mb-3">
             <label class="form-label small fw-bold" for="id_rol">Rol de Sistema</label>
             <select name="id_rol" id="id_rol" class="form-select" required>
-              <option value="2">Atención al Cliente (ATC)</option>
-              <option value="3">Entrenador (Trainer)</option>
-              <option value="1">Gerente / Administrador (Manager)</option>
+              <option value="2">Recepcionista</option>
+              <option value="3">Entrenador</option>
+              <option value="1">Administrador</option>
             </select>
           </div>
         </div>

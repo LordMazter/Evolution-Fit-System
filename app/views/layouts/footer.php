@@ -1,4 +1,4 @@
 </main>
-</div> <script src="public/bootstrap/js/bootstrap.bundle.min.js"></script>
+</div> <script src="/evofit/public/bootstrap/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

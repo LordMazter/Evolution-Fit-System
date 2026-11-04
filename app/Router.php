@@ -3,18 +3,28 @@
 
 namespace Evofit;
 
+use Evofit\Models\Usuario;
 use Evofit\Controllers\ControllerAuth;
 use Evofit\Controllers\ControllerUser;
 use Evofit\Controllers\ControllerClients;
 use Evofit\Controllers\ControllerAttend;
 use Evofit\Controllers\ControllerPlans;
 use Evofit\Controllers\ControllerPayments;
+use Evofit\Controllers\ControllerTrainers;
 
 class Router
 {
   public static function setSession() {
     // Creamos Session si no existe
     if(session_status() === PHP_SESSION_NONE) {
+      $isHttps = !empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off";
+      session_set_cookie_params([
+        "lifetime" => 0,
+        "path" => "/evofit/",
+        "secure" => $isHttps,
+        "httponly" => true,
+        "samesite" => "Lax",
+      ]);
       session_start();
     }
   }
@@ -23,6 +33,34 @@ class Router
   {
     // Capturar la acción desde la URL
     $action = isset($_GET["path"]) ? $_GET["path"] : "";
+
+    if (isset($_SESSION["user_id"]) && !in_array($action, ["home", "login", "login/access", "logout"], true)) {
+      $sessionRole = Usuario::getRoleName($_SESSION["role_id"] ?? 0);
+      if ($sessionRole === null || $sessionRole !== ($_SESSION["rol"] ?? null)) {
+        $_SESSION = [];
+        session_destroy();
+        header("Location: /evofit/login");
+        exit();
+      }
+
+      if ($sessionRole === 'entrenador' && !in_array($action, [
+        "entrenadores",
+        "entrenadores/bandeja",
+        "entrenadores/clientes",
+        "entrenadores/aceptar",
+        "entrenadores/liberar",
+        "entrenadores/solicitud/cancelar",
+        "entrenadores/disponibilidad",
+        "entrenadores/rutina/crear",
+        "entrenadores/rutina/cancelar",
+        "entrenadores/sesion/agendar",
+        "entrenadores/sesion/marcar",
+        "entrenadores/asistencia/marcar"
+      ], true)) {
+        header("Location: /evofit/entrenadores/bandeja");
+        exit();
+      }
+    }
     
     switch ($action) {
       //=========== RUTAS DE MODULO LOGIN =========//
@@ -43,6 +81,18 @@ class Router
         break;
         
       case "logout":
+        $_SESSION = [];
+        if (ini_get("session.use_cookies")) {
+          $params = session_get_cookie_params();
+          setcookie(session_name(), "", [
+            "expires" => time() - 42000,
+            "path" => $params["path"],
+            "domain" => $params["domain"],
+            "secure" => $params["secure"],
+            "httponly" => $params["httponly"],
+            "samesite" => $params["samesite"] ?? "Lax",
+          ]);
+        }
         session_destroy();
         header("Location: /evofit/home");
         exit();
@@ -148,8 +198,64 @@ class Router
         
       //============== RUTAS MODULO ENTRENADOR ===========//
       case "entrenadores":
-        if (!isset($_SESSION["user"])) { header("Location: /evofit/login"); exit(); }
-        require_once __DIR__ . "/views/entrenadores/index.php";
+      case "entrenadores/bandeja":
+        $controller = new ControllerTrainers();
+        $controller->inbox();
+        break;
+
+      case "entrenadores/clientes":
+        $controller = new ControllerTrainers();
+        $controller->clients();
+        break;
+
+      case "entrenadores/solicitar":
+        $controller = new ControllerTrainers();
+        $controller->saveRequest();
+        break;
+
+      case "entrenadores/aceptar":
+        $controller = new ControllerTrainers();
+        $controller->acceptRequest();
+        break;
+
+      case "entrenadores/liberar":
+        $controller = new ControllerTrainers();
+        $controller->releaseAssignment();
+        break;
+
+      case "entrenadores/solicitud/cancelar":
+        $controller = new ControllerTrainers();
+        $controller->cancelRequest();
+        break;
+
+      case "entrenadores/disponibilidad":
+        $controller = new ControllerTrainers();
+        $controller->saveAvailability();
+        break;
+
+      case "entrenadores/rutina/crear":
+        $controller = new ControllerTrainers();
+        $controller->createRoutine();
+        break;
+
+      case "entrenadores/rutina/cancelar":
+        $controller = new ControllerTrainers();
+        $controller->deactivateRoutine();
+        break;
+
+      case "entrenadores/sesion/agendar":
+        $controller = new ControllerTrainers();
+        $controller->scheduleSession();
+        break;
+
+      case "entrenadores/sesion/marcar":
+        $controller = new ControllerTrainers();
+        $controller->markSession();
+        break;
+
+      case "entrenadores/asistencia/marcar":
+        $controller = new ControllerTrainers();
+        $controller->markGymAttendance();
         break;
         
       //========= RUTA POR DEFECTO =========//

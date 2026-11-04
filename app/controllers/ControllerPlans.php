@@ -12,6 +12,10 @@ class ControllerPlans
       header("Location: /evofit/login");
       exit();
     }
+    if (!in_array($_SESSION['rol'] ?? null, ['recepcionista', 'administrador'], true)) {
+      header("Location: /evofit/entrenadores/bandeja");
+      exit();
+    }
   }
 
   public function index() {
@@ -26,7 +30,7 @@ class ControllerPlans
   }
 
   public function nuevo() {
-    $this->checkATCAccess();
+    $this->checkAccess();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/planes");
       exit();

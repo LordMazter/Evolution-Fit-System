@@ -9,11 +9,31 @@ class ComposerStaticInitebc136ef2350a825e97c5bbe5cebcb92
     public static $prefixLengthsPsr4 = array (
         'E' =>
         array (
+            'Evofit\\Models\\' => 14,
+            'Evofit\\Helpers\\' => 15,
+            'Evofit\\Database\\' => 16,
+            'Evofit\\Controllers\\' => 19,
             'Evofit\\' => 7,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
+        'Evofit\\Models\\' =>
+        array (
+            0 => __DIR__ . '/../..' . '/app/models',
+        ),
+        'Evofit\\Helpers\\' =>
+        array (
+            0 => __DIR__ . '/../..' . '/app/helpers',
+        ),
+        'Evofit\\Database\\' =>
+        array (
+            0 => __DIR__ . '/../..' . '/app/database',
+        ),
+        'Evofit\\Controllers\\' =>
+        array (
+            0 => __DIR__ . '/../..' . '/app/controllers',
+        ),
         'Evofit\\' =>
         array (
             0 => __DIR__ . '/../..' . '/app',

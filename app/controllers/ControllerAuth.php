@@ -4,34 +4,23 @@
 namespace Evofit\Controllers;
 
 use Evofit\Models\Usuario;
-use Evofit\Helpers\Global;
+use Evofit\Helpers\Session;
 
 class ControllerAuth
 {
   // Mostrar pantalla principal de bienvenida
   public function showHome() {
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-    
-    // Si ya está logueado, redirigir según rol
-    if (isset($_SESSION["user"])) {
-      header("Location: /evofit/index.php?path=asistencia");
-      exit();
-    }
-    
+    Session::verifySession();
+
     // Renderizar vista
     require_once __DIR__ . "/../views/home.php";
   }
-  
+
   // Mostrar pantalla de inicio de sesión
   public function showLogin() {
-    if (isset($_SESSION["user"])) {
-      header("Location: /evofit/index.php?path=asistencia");
-      exit();
-    }
-    
-    // Renderizar vista fórmula
+    Session::verifySession();
+
+    // Renderizar vista
     require_once __DIR__ . "/../views/auth/login.php";
   }
 
@@ -41,47 +30,42 @@ class ControllerAuth
       header("Location: /evofit/index.php?path=login");
       exit();
     }
-    
-    // Limpieza básica de datos recibidos del POST
-    $id       = trim($_POST["id"] ?? "");
-    $password = trim($_POST["password"] ?? "");
-    
-    // #MANEJO_ERRORES Validar campos vacíos
-    if (empty($id) || empty($password)) {
-      $error = "Por favor, introduce una cédula y contraseña para continuar.";
-      require_once __DIR__ . "/../views/auth/login.php";
-      return;
+
+    $id = $_POST["id"] ?? "";
+    $password = $_POST["password"] ?? "";
+
+    if (!is_string($id) || !is_string($password) || trim($id) === "" || $password === "") {
+      $_SESSION["error"] = "Por favor, introduce una cédula y contraseña para continuar.";
+      header("Location: /evofit/index.php?path=login");
+      exit();
     }
-    
-    // #MODELO Buscar al usuario
-    $userData = Usuario::findById($id);
-    
-    // Verificamos si existe y si la contraseña coincide (usando la función segura de PHP)
-    if ($userData && password_verify($password, $userData["clave_usuario"])) {
+
+    $userData = Usuario::findById(trim($id));
+
+    $roleName = $userData ? Usuario::getRoleName($userData["id_rol"]) : null;
+
+    // Solo los tres roles principales pueden iniciar sesión.
+    if ($userData && $roleName !== null && password_verify($password, $userData["clave_usuario"])) {
+      session_regenerate_id(true);
+
       // Login correcto: Guardamos los datos clave en la sesión
       $_SESSION["user_id"] = $userData["id_usuario"];     // id para FKs y consultas sql
       $_SESSION["user"]    = $userData["usuario"];        // cédula
       $_SESSION["name"]    = $userData["nombre_usuario"];
-      
-      $rolID = (int)$userData["id_rol"];
-      $_SESSION["rol"]  = match($rolID) {
-        1 => "manager",
-        2 => "atc",
-        3 => "trainer",
-        default => "atc"
+      $_SESSION["role_id"] = (int)$userData["id_rol"];
+      $_SESSION["rol"] = $roleName;
+
+      $destination = match ($roleName) {
+        'administrador' => 'pagos',
+        'entrenador' => 'entrenadores/bandeja',
+        default => 'asistencia'
       };
-      
-      // Redireccionamos a la vista principal (o según el rol)
-      header("Location: /evofit/index.php?path=asistencia");
+      header("Location: /evofit/index.php?path={$destination}");
       exit();
     } else {
       $_SESSION["error"] = "Usuario o contraseña incorrectos.";
       header("Location: /evofit/index.php?path=login");
       exit();
-      
-      // Login incorrecto
-      //$error = "Usuario o contraseña incorrectos.";
-      //require_once __DIR__ . "/../views/auth/login.php";
     }
   }
 }

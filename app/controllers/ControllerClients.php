@@ -13,8 +13,7 @@ class ControllerClients
       header("Location: /evofit/login");
       exit();
     }
-    // Rol 2 = atc, Rol 1 = manager
-    if ($_SESSION['rol'] !== 'atc' && $_SESSION['rol'] !== 'manager') {
+    if (!in_array($_SESSION['rol'] ?? null, ['recepcionista', 'administrador'], true)) {
       header("Location: /evofit/asistencia");
       exit();
     }
@@ -95,8 +94,6 @@ class ControllerClients
     $telefono         = trim($_POST['telefono_cliente'] ?? '');
     $correo           = trim($_POST['correo_cliente'] ?? '');
     $fecha_nacimiento = trim($_POST['fecha_nacimiento'] ?? '');
-    $id_coach         = !empty($_POST['id_coach']) ? (int)$_POST['id_coach'] : null;
-
     if ($id_cliente === 0 || empty($cedula) || empty($nombre) || empty($apellido)) {
       $_SESSION['flash_error'] = "Los campos obligatorios no pueden quedar vacíos.";
       header("Location: /evofit/clientes");
@@ -112,7 +109,7 @@ class ControllerClients
     }
 
     // #MODELO: Actualizar datos
-    $result = Cliente::update($id_cliente, $cedula, $nombre, $apellido, $telefono, $correo, $fecha_nacimiento, $id_coach);
+    $result = Cliente::update($id_cliente, $cedula, $nombre, $apellido, $telefono, $correo, $fecha_nacimiento);
 
     if ($result) {
       $_SESSION['flash_success'] = "¡Perfil del cliente actualizado correctamente!";

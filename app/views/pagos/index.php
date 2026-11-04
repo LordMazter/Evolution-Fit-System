@@ -15,7 +15,7 @@ use Evofit\Helpers\Icon;
       Historial de transacciones, aprobaciones de membresías y control de pagos.
     </p>
   </div>
-  <?php if ($_SESSION["rol"] === "atc"): ?>
+  <?php if (in_array($_SESSION["rol"], ["recepcionista", "administrador"], true)): ?>
   <button class="btn btn-dark fw-bold" data-bs-toggle="modal" data-bs-target="#modalNuevoPago">+ Registrar Pago</button>
   <?php endif; ?>
 </div>
@@ -48,7 +48,7 @@ use Evofit\Helpers\Icon;
             <th>Referencia</th>
             <th>Registrado Por</th>
             <th>Estatus</th>
-            <?php if ($_SESSION["rol"] === "manager"): ?>
+            <?php if ($_SESSION["rol"] === "administrador"): ?>
             <th class="text-end pe-4">Marcar</th>
             <?php endif; ?>
           </tr>
@@ -56,14 +56,14 @@ use Evofit\Helpers\Icon;
         <tbody class="small">
           <?php if (empty($pagos)): ?>
           <tr>
-            <td colspan="<?= ($_SESSION["rol"] === "manager") ? '8' : '7' ?>" class="text-center text-muted py-4">
+            <td colspan="<?= ($_SESSION["rol"] === "administrador") ? '8' : '7' ?>" class="text-center text-muted py-4">
               No se han registrado movimientos de caja.
             </td>
           </tr>
           <?php else : ?>
           <?php foreach ($pagos as $p): ?>
           <tr 
-          <?php if($p["estatus"] === 0 && $_SESSION["rol"] === "atc"): ?> 
+          <?php if($p["estatus"] === 0 && in_array($_SESSION["rol"], ["recepcionista", "administrador"], true)): ?>
           style="opacity: 50%;"
           <?php endif; ?> >
             <td class="ps-4 text-secondary">
@@ -107,7 +107,7 @@ use Evofit\Helpers\Icon;
               <?php endif; ?>
             </td>
             
-            <?php if ($_SESSION["rol"] === "manager"): ?>
+            <?php if ($_SESSION["rol"] === "administrador"): ?>
             <td class="text-end pe-4">
               <?php if ($p['estatus'] === 1): ?>
               <a href="/evofit/pagos/estatus?id=<?= $p['id_pago'] ?>&estatus=2"
@@ -145,7 +145,7 @@ use Evofit\Helpers\Icon;
 </div>
 
 <!--================= MODAL DE REGISTRO (SOLO ATC) ================-->
-<?php if ($_SESSION["rol"] === "atc"): ?>
+<?php if (in_array($_SESSION["rol"], ["recepcionista", "administrador"], true)): ?>
 <div class="modal fade" id="modalNuevoPago" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">

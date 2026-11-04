@@ -6,5 +6,9 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
+    'Evofit\\Models\\' => array($baseDir . '/app/models'),
+    'Evofit\\Helpers\\' => array($baseDir . '/app/helpers'),
+    'Evofit\\Database\\' => array($baseDir . '/app/database'),
+    'Evofit\\Controllers\\' => array($baseDir . '/app/controllers'),
     'Evofit\\' => array($baseDir . '/app'),
 );

@@ -3,6 +3,8 @@
 
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/navbar.php';
+$weekdayLabels = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'];
+$clientModals = '';
 ?>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -31,7 +33,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
 <div class="card shadow-sm border-0">
   <div class="card-body p-0">
     <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0" style="min-width: 1050px;">
         <thead class="table-light text-secondary small text-uppercase">
           <tr>
             <th class="ps-4">Cliente</th>
@@ -39,7 +41,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
             <th>Teléfono / Correo</th>
             <th>Fecha Nac.</th>
             <th>Membresía / Estado</th>
-            <th>Coach Asignado</th>
+            <th>Entrenador / Solicitud</th>
             <th class="text-end pe-4">Acciones</th>
           </tr>
         </thead>
@@ -50,6 +52,15 @@ require_once __DIR__ . '/../layouts/navbar.php';
           </tr>
           <?php else : ?>
           <?php foreach ($clientes as $c): ?>
+          <?php
+            $requestSchedule = [];
+            foreach (explode(',', $c['horarios_solicitud_entrenador'] ?? '') as $slotValue) {
+              $parts = explode('|', $slotValue);
+              if (count($parts) === 3 && (int)$parts[0] >= 1 && (int)$parts[0] <= 7) {
+                $requestSchedule[(int)$parts[0]] = ['inicio' => $parts[1], 'fin' => $parts[2]];
+              }
+            }
+          ?>
           <tr>
             <td class="ps-4">
               <div class="fw-bold text-dark">
@@ -59,7 +70,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
             <td class="text-secondary font-monospace">
               <?= htmlentities($c['cedula_cliente']) ?>
             </td>
-            <td>
+            <td class="text-break">
               <div class="text-dark">
                 <?= htmlentities($c['telefono_cliente'] ?? 'N/A') ?>
               </div>
@@ -95,12 +106,39 @@ require_once __DIR__ . '/../layouts/navbar.php';
               <span class="badge bg-light text-dark border border-secondary-subtle">
                 <?= htmlentities($c['entrenador_nombre']) ?>
               </span>
-              <?php else : ?>
-              <span class="text-muted italic">Sin asignar</span>
+              <div><span class="badge text-bg-success mt-1">Asignado</span></div>
+              <?php else: ?>
+                <?php
+                  $requestStatus = $c['estado_solicitud_entrenador'] ?? null;
+                  $statusLabel = match ($requestStatus) {
+                    'pendiente' => 'En bandeja',
+                    'cancelada' => 'Solicitud cancelada',
+                    default => 'Sin solicitud'
+                  };
+                  $statusClass = match ($requestStatus) {
+                    'pendiente' => 'text-bg-warning',
+                    'cancelada' => 'text-bg-secondary',
+                    default => 'text-bg-light border text-dark'
+                  };
+                ?>
+                <span class="badge <?= $statusClass ?>"><?= htmlentities($statusLabel) ?></span>
+                <?php if ($requestSchedule): ?>
+                  <div class="text-muted mt-1">
+                    <?php foreach ($requestSchedule as $day => $slot): ?>
+                      <?= htmlentities($weekdayLabels[$day] . ' ' . $slot['inicio'] . '–' . $slot['fin']) ?><br>
+                    <?php endforeach; ?>
+                  </div>
+                <?php endif; ?>
               <?php endif; ?>
             </td>
             <td class="text-end pe-4">
-              <button class="btn btn-sm btn-dark me-1" data-bs-toggle="modal" data-bs-target="#modalEditarCliente<?= $c['id_cliente'] ?>">
+              <div class="d-flex justify-content-end gap-1 flex-wrap">
+              <?php if (empty($c['entrenador_nombre']) && in_array($_SESSION['rol'], ['recepcionista', 'administrador'], true)): ?>
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalSolicitudEntrenador<?= $c['id_cliente'] ?>">
+                  <?= ($c['estado_solicitud_entrenador'] ?? null) === 'pendiente' ? 'Editar solicitud' : 'Solicitar entrenador' ?>
+                </button>
+              <?php endif; ?>
+              <button class="btn btn-sm btn-dark" data-bs-toggle="modal" data-bs-target="#modalEditarCliente<?= $c['id_cliente'] ?>">
                 Editar
               </button>
               <a href="/evofit/clientes/eliminar?id=<?= $c['id_cliente'] ?>"
@@ -108,10 +146,12 @@ require_once __DIR__ . '/../layouts/navbar.php';
                 onclick="return confirm('¿Seguro que desea dar de baja a este cliente? El historial de asistencias y pagos se mantendrá intacto.');">
                 Eliminar
               </a>
+              </div>
             </td>
           </tr>
 
           <!--================= MODAL DINÁMICO DE EDICIÓN ================-->
+          <?php ob_start(); ?>
           <div class="modal fade" id="modalEditarCliente<?= $c['id_cliente'] ?>" tabindex="-1">
             <div class="modal-dialog modal-dialog-centered">
               <div class="modal-content text-start">
@@ -159,6 +199,45 @@ require_once __DIR__ . '/../layouts/navbar.php';
           </div>
           <!--================= FIN MODAL EDICIÓN ================-->
 
+          <?php if (empty($c['entrenador_nombre']) && in_array($_SESSION['rol'], ['recepcionista', 'administrador'], true)): ?>
+          <div class="modal fade" id="modalSolicitudEntrenador<?= $c['id_cliente'] ?>" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+              <div class="modal-content text-start">
+                <div class="modal-header">
+                  <h5 class="modal-title fw-bold">Solicitud de entrenador</h5>
+                  <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form action="/evofit/entrenadores/solicitar" method="POST">
+                  <input type="hidden" name="id_cliente" value="<?= (int)$c['id_cliente'] ?>">
+                  <div class="modal-body">
+                    <p class="small text-muted">Indica los días y la franja estimada. Los entrenadores compatibles podrán aceptar la solicitud.</p>
+                    <div class="table-responsive">
+                      <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Día</th><th>Disponible</th><th>Desde</th><th>Hasta</th></tr></thead>
+                        <tbody>
+                          <?php foreach ($weekdayLabels as $day => $label): ?>
+                            <tr>
+                              <td><?= htmlentities($label) ?></td>
+                              <td><input class="form-check-input" type="checkbox" name="franjas[<?= $day ?>][activa]" value="1" <?= isset($requestSchedule[$day]) ? 'checked' : '' ?> aria-label="<?= htmlentities($label) ?> disponible"></td>
+                              <td><input type="time" name="franjas[<?= $day ?>][hora_inicio]" class="form-control form-control-sm" value="<?= htmlentities($requestSchedule[$day]['inicio'] ?? '') ?>"></td>
+                              <td><input type="time" name="franjas[<?= $day ?>][hora_fin]" class="form-control form-control-sm" value="<?= htmlentities($requestSchedule[$day]['fin'] ?? '') ?>"></td>
+                            </tr>
+                          <?php endforeach; ?>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-dark">Enviar a bandeja</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+          <?php endif; ?>
+          <?php $clientModals .= ob_get_clean(); ?>
+
           <?php endforeach; ?>
           <?php endif; ?>
         </tbody>
@@ -167,6 +246,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
   </div>
 </div>
 
+<?= $clientModals ?>
 
 <!--================= MODAL DE REGISTRO PRINCIPAL ================-->
 <div class="modal fade" id="modalNuevoCliente" tabindex="-1">
@@ -214,4 +294,3 @@ require_once __DIR__ . '/../layouts/navbar.php';
 </div>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>
-

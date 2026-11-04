@@ -17,6 +17,10 @@ class ControllerPayments
       header("Location: /evofit/login");
       exit();
     }
+    if (!in_array($_SESSION['rol'] ?? null, ['recepcionista', 'administrador'], true)) {
+      header("Location: /evofit/entrenadores/bandeja");
+      exit();
+    }
   }
 
   // Listado de pagos
@@ -30,18 +34,18 @@ class ControllerPayments
     $pagos = Pago::getAll();
 
     // Para que el ATC pueda registrar
-    $clientes = ($_SESSION['rol'] === 'atc') ? Cliente::getAll() : [];
-    $planes = ($_SESSION['rol'] === 'atc') ? Plan::getAll() : [];
-    $metodos = ($_SESSION['rol'] === 'atc') ? MetodoPago::getAll() : [];
+    $clientes = Cliente::getAll();
+    $planes = Plan::getAll();
+    $metodos = MetodoPago::getAll();
 
     require_once __DIR__ . "/../views/pagos/index.php";
   }
 
-  // Registrar un pago inicial (solo atc)
+  // Receptionists register payments; administrators can perform the same operation.
   public function registrar() {
     $this->checkAuth();
 
-    if ($_SESSION['rol'] !== 'atc') {
+    if (!in_array($_SESSION['rol'], ['recepcionista', 'administrador'], true)) {
       $_SESSION['flash_error'] = "Acceso denegado: Solo el personal de Atención al Cliente puede registrar pagos.";
       header("Location: /evofit/pagos");
       exit();
@@ -102,11 +106,11 @@ class ControllerPayments
     exit();
   }
 
-  // Modificar estatus (para el manager)
+  // Only administrators approve, cancel, or reopen payments.
   public function cambiarEstatus() {
     $this->checkAuth();
 
-    if ($_SESSION['rol'] !== 'manager') {
+    if ($_SESSION['rol'] !== 'administrador') {
       $_SESSION['flash_error'] = "Acceso denegado.";
       header("Location: /evofit/pagos");
       exit();
