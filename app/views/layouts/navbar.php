@@ -44,11 +44,16 @@ $trainingMenuActive = in_array($current_route, [
         <li>
           <a href="/evofit/usuarios" class="nav-link <?= isActive('usuarios', $current_page) ? 'active' : 'text-dark' ?>"><?= Icon::render('user-happy', 'icon-sm') ?> Usuarios</a>
         </li>
+        <li>
+        <a href="/evofit/reportes" class="nav-link <?= isActive('reportes', $current_page) ? 'active' : 'text-dark' ?>"><?= Icon::render('calendar', 'icon-sm') ?> Reportes</a>
+      </li>
       <?php endif; ?>
       <li>
         <a href="/evofit/planes" class="nav-link <?= isActive('planes', $current_page) ? 'active' : 'text-dark' ?>"><?= Icon::render('box', 'icon-sm') ?> Planes</a>
       </li>
+  
     <?php endif; ?>
+    
     <li class="nav-item dropdown">
       <a href="#" class="nav-link dropdown-toggle <?= $trainingMenuActive ? 'active' : 'text-dark' ?>" data-bs-toggle="dropdown" aria-expanded="false">
         <?= Icon::render('diamond-question-mark', 'icon-sm') ?> Entrenadores
@@ -104,7 +109,9 @@ $trainingMenuActive = in_array($current_route, [
         <?= Icon::render('user-happy', 'icon-sm') ?><span>Usuarios</span>
       </a>
     <?php endif; ?>
+   
   <?php endif; ?>
+   
   <a href="/evofit/logout" class="mobile-nav-link mobile-nav-logout">
     <?= Icon::render('door-open-arrow-right', 'icon-sm') ?><span>Salir</span>
   </a>

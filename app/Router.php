@@ -257,7 +257,17 @@ class Router
         $controller = new ControllerTrainers();
         $controller->markGymAttendance();
         break;
+      //============== RUTA MODULO REPORTES ===========//
+      case "reportes":
+        require_once __DIR__ . "/views/reportes/index.php";
+        break;
         
+       // Ejemplo en un sistema de rutas personalizado o switch/if:
+      case "clientes/verificar-cedula":
+    $controller = new ControllerClients();
+    $controller->verificarCedula();
+    break;
+
       //========= RUTA POR DEFECTO =========//
       default:
         header("Location: /evofit/home");

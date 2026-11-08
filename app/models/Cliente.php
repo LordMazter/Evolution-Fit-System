@@ -22,6 +22,12 @@ class Cliente
     return $stmt->fetch(PDO::FETCH_ASSOC);
   }
 
+  public static function existeCedula(string $cedula): bool {
+    $db = Database::getConnection(); // O tu forma de conectar a la BD
+    $stmt = $db->prepare("SELECT COUNT(*) FROM cliente WHERE cedula_cliente = ?");
+    $stmt->execute([$cedula]);
+    return $stmt->fetchColumn() > 0; // Devuelve true si ya existe, false si está libre
+}
   // Listar todos los clientes activos
   public static function getAll() {
     $db = Database::getConnection();
