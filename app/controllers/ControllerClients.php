@@ -32,8 +32,19 @@ class ControllerClients
 
     require_once __DIR__ . "/../views/clientes/index.php";
   }
+  
+  public function verificarCedula() {
+    if (isset($_GET['cedula'])) {
+        $cedula = trim($_GET['cedula']);
+        $existe = Cliente::existeCedula($cedula);
 
+        header('Content-Type: application/json');
+        echo json_encode(['registrada' => $existe]);
+        exit;
+    }
+  }
   // Registrar un nuevo cliente
+
   public function crear() {
     $this->checkAccess();
 
@@ -41,6 +52,7 @@ class ControllerClients
       header("Location: /evofit/clientes");
       exit();
     }
+
 
     // Captura y sanitización de variables
     $cedula           = trim($_POST['cedula_cliente'] ?? '');
@@ -53,6 +65,7 @@ class ControllerClients
 
     $id_usuario_atc = $_SESSION['user_id'];
 
+    
     if (empty($cedula) || empty($nombre) || empty($apellido)) {
       $_SESSION['flash_error'] = "Cédula, Nombre y Apellido son campos estrictamente obligatorios.";
       header("Location: /evofit/clientes");

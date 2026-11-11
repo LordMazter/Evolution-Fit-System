@@ -23,4 +23,5 @@ class Icon {
 
         return $svg ?: '';
     }
+    
 }

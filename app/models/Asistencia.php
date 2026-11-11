@@ -26,6 +26,21 @@ class Asistencia
     return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
   }
 
+  public static function getAll() {
+    $db = Database::getConnection();
+    $sql = "
+      SELECT a.*,
+        CONCAT(c.nombre_cliente, ' ', c.apellido_cliente) AS cliente_nombre,
+        c.cedula_cliente,
+        u.nombre_usuario AS atc_nombre
+      FROM asistencia a
+      INNER JOIN cliente c ON a.id_cliente = c.id_cliente
+      INNER JOIN usuario u ON a.id_usuario = u.id_usuario
+      ORDER BY a.fecha_asist DESC, a.id_asist DESC
+    ";
+    return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+  }
+
   // Verifica si un cliente tiene un plan activo y pago 
   public static function verificarMembresiaVigente($id_cliente) {
     return Inscripcion::obtenerVigente($id_cliente);

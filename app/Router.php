@@ -11,6 +11,7 @@ use Evofit\Controllers\ControllerAttend;
 use Evofit\Controllers\ControllerPlans;
 use Evofit\Controllers\ControllerPayments;
 use Evofit\Controllers\ControllerTrainers;
+use Evofit\Controllers\ControllerReports;
 
 class Router
 {
@@ -257,7 +258,32 @@ class Router
         $controller = new ControllerTrainers();
         $controller->markGymAttendance();
         break;
+      //============== RUTA MODULO REPORTES ===========//
+      case "reportes":
+        require_once __DIR__ . "/views/reportes/index.php";
+        break;
+
+      case "reportes/asistencias/fpdf":
+        $controller = new ControllerReports();
+        $controller->asistenciasFPDF();
+        break;
+
+      case "reportes/clientes/fpdf":
+        $controller = new ControllerReports();
+        $controller->clientesFPDF();
+        break;
+
+      case "reportes/pagos/fpdf":
+        $controller = new ControllerReports();
+        $controller->pagosFPDF();
+        break;
         
+       // Ejemplo en un sistema de rutas personalizado o switch/if:
+      case "clientes/verificar-cedula":
+    $controller = new ControllerClients();
+    $controller->verificarCedula();
+    break;
+
       //========= RUTA POR DEFECTO =========//
       default:
         header("Location: /evofit/home");
