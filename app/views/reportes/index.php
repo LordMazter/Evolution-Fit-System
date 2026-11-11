@@ -31,7 +31,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
       <div class="card-body p-5 text-center d-flex flex-column justify-content-between">
         <h5 class="fw-bold">Historial de Clientes</h5>
         <p class="text-muted small">Reporte optimizado de datos de clientes</p>
-        <a href="/evofit/reportes/clientes/dompdf" target="_blank" class="btn  btn-dark w-100">
+        <a href="/evofit/reportes/clientes/fpdf" target="_blank" class="btn  btn-dark w-100">
           Descargar PDF 
         </a>
     </div>
@@ -43,7 +43,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
       <div class="card-body p-5 text-center d-flex flex-column justify-content-between">
         <h5 class="fw-bold">Historial de Pagos</h5>
         <p class="text-muted small">Reporte optimizado de registros de pagos</p>
-        <a href="/evofit/reportes/pagos/dompdf" target="_blank" class="btn btn-dark w-100">
+        <a href="/evofit/reportes/pagos/fpdf" target="_blank" class="btn btn-dark w-100">
           Descargar PDF 
         </a>
         </div>
