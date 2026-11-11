@@ -1,5 +1,5 @@
 <?php
-// evofit: app/controllers/ControllerReportes.php
+// evofit: app/controllers/ControllerReports.php
 
 namespace Evofit\Controllers;
 
@@ -7,10 +7,8 @@ use Evofit\Models\Cliente;
 use Evofit\Models\Pago;      // modelos del sistema
 use Evofit\Models\Asistencia;
 use FPDF;
-use Dompdf\Dompdf;
-use Dompdf\Options;
 
-class ControllerReportes
+class ControllerReports
 {
     private function checkAccess() {
         if (!isset($_SESSION['user_id'])) {
@@ -29,50 +27,135 @@ class ControllerReportes
         require_once __DIR__ . "/../views/reportes/index.php";
     }
 
-   
-    // REPORTE 1: ASISTENCIAS GENERALES usando FPDF)
     public function asistenciasFPDF() {
         $this->checkAccess();
+        $rows = array_map(static function ($row) {
+            return array(
+                $row['cedula_cliente'],
+                $row['cliente_nombre'],
+                $row['fecha_asist'] . ' ' . $row['hora_entrada'],
+                $row['hora_salida'] ?? 'En sala'
+            );
+        }, Asistencia::getAll());
 
-        // Obtener datos (asume que tu modelo Asistencia tiene un método getAll o similar)
-        // $asistencias = Asistencia::getAll();
+        $this->outputTableReport(
+            'Historial de Asistencias',
+            array('Cédula', 'Cliente', 'Fecha / Hora de Entrada', 'Hora de Salida'),
+            array(35, 75, 65, 50),
+            $rows,
+            'Reporte_Asistencias_Evofit.pdf'
+        );
+    }
 
-        require_once __DIR__ . '/../../vendor/fpdf/fpdf.php'; // Ajusta la ruta a tu instalación de FPDF
+    public function clientesFPDF() {
+        $this->checkAccess();
+        $rows = array_map(static function ($row) {
+            return array(
+                $row['cedula_cliente'],
+                $row['nombre_cliente'] . ' ' . $row['apellido_cliente'],
+                $row['telefono_cliente'] ?? '',
+                $row['correo_cliente'] ?? '',
+                $row['nombre_plan'] ?? 'Sin plan',
+                $row['estatus_membresia']
+            );
+        }, Cliente::getAll());
 
-        $pdf = new FPDF('P', 'mm', 'A4');
+        $this->outputTableReport(
+            'Historial de Clientes',
+            array('Cédula', 'Cliente', 'Teléfono', 'Correo', 'Plan', 'Estado de membresía'),
+            array(32, 48, 34, 60, 48, 45),
+            $rows,
+            'Reporte_Clientes_Evofit.pdf'
+        );
+    }
+
+    public function pagosFPDF() {
+        $this->checkAccess();
+        $rows = array_map(static function ($row) {
+            $status = array(0 => 'Anulado', 1 => 'Pendiente', 2 => 'Aprobado');
+            return array(
+                $row['id_pago'],
+                $row['cedula_cliente'],
+                $row['cliente_nombre'],
+                $row['nombre_plan'],
+                '$' . number_format((float)$row['monto_pago'], 2),
+                $row['fecha_pago'],
+                $row['nombre_metodo'],
+                $status[(int)$row['estatus']] ?? (string)$row['estatus']
+            );
+        }, Pago::getAll());
+
+        $this->outputTableReport(
+            'Historial de Pagos',
+            array('N°', 'Cédula', 'Cliente', 'Plan', 'Monto', 'Fecha', 'Método', 'Estado'),
+            array(15, 30, 43, 42, 25, 30, 39, 38),
+            $rows,
+            'Reporte_Pagos_Evofit.pdf'
+        );
+    }
+
+    private function outputTableReport($title, array $headers, array $widths, array $rows, $filename) {
+        require_once __DIR__ . '/../libraries/fpdf/fpdf-output-pdf.php';
+
+        $pdf = new FPDF('L', 'mm', 'A4');
+        $pdf->SetMargins(10, 10, 10);
+        $pdf->SetAutoPageBreak(true, 15);
         $pdf->AddPage();
-        
-        // Encabezado
-        $pdf->SetFont('Arial', 'B', 16);
-        $pdf->Cell(0, 10, utf8_decode('EVOFIT - Reporte de Asistencias'), 0, 1, 'C');
-        $pdf->SetFont('Arial', 'I', 10);
-        $pdf->Cell(0, 6, utf8_decode('Fecha de generación: ' . date('d/m/Y H:i')), 0, 1, 'C');
-        $pdf->Ln(5);
-
-        // Cabecera de la Tabla
-        $pdf->SetFont('Arial', 'B', 10);
-        $pdf->SetFillColor(33, 37, 41); 
-        $pdf->SetTextColor(255, 255, 255);
-        $pdf->Cell(30, 8, utf8_decode('Cédula'), 1, 0, 'C', true);
-        $pdf->Cell(70, 8, utf8_decode('Cliente'), 1, 0, 'L', true);
-        $pdf->Cell(45, 8, utf8_decode('Fecha / Hora Ent.'), 1, 0, 'C', true);
-        $pdf->Cell(45, 8, utf8_decode('Hora Salida'), 1, 1, 'C', true);
-
-        // Restablecer color de texto para las filas
-        $pdf->SetTextColor(0, 0, 0);
+        $pdf->SetFont('Arial', 'B', 15);
+        $pdf->Cell(0, 10, $this->toPdfText('EVOFIT - ' . $title), 0, 1, 'C');
         $pdf->SetFont('Arial', '', 9);
+        $pdf->Cell(0, 6, $this->toPdfText('Fecha de generación: ' . date('d/m/Y H:i')), 0, 1, 'C');
+        $pdf->Ln(4);
 
-        /* Ejemplo de iteración de datos:
-        foreach ($asistencias as $row) {
-            $pdf->Cell(30, 7, utf8_decode($row['cedula_cliente']), 1, 0, 'C');
-            $pdf->Cell(70, 7, utf8_decode($row['nombre_cliente'] . ' ' . $row['apellido_cliente']), 1, 0, 'L');
-            $pdf->Cell(45, 7, utf8_decode($row['fecha_entrada']), 1, 0, 'C');
-            $pdf->Cell(45, 7, utf8_decode($row['fecha_salida'] ?? 'En sala'), 1, 1, 'C');
+        $this->writeTableHeader($pdf, $headers, $widths);
+        $pdf->SetFont('Arial', '', 8);
+        $pdf->SetTextColor(0, 0, 0);
+        if (!$rows) {
+            $pdf->Cell(array_sum($widths), 8, $this->toPdfText('Sin registros'), 1, 1, 'C');
+        } else {
+            foreach ($rows as $row) {
+                if ($pdf->GetY() + 7 > $pdf->GetPageHeight() - 15) {
+                    $pdf->AddPage();
+                    $this->writeTableHeader($pdf, $headers, $widths);
+                    $pdf->SetFont('Arial', '', 8);
+                    $pdf->SetTextColor(0, 0, 0);
+                }
+                foreach ($row as $index => $value) {
+                    $text = $this->fitPdfText($pdf, $this->toPdfText((string)$value), $widths[$index]);
+                    $pdf->Cell($widths[$index], 7, $text, 1, 0, 'L');
+                }
+                $pdf->Ln();
+            }
         }
-        */
 
-        $pdf->Output('I', 'Reporte_Asistencias_Evofit.pdf');
+        $pdf->Output('I', $filename);
         exit();
+    }
+
+    private function writeTableHeader(FPDF $pdf, array $headers, array $widths) {
+        $pdf->SetFont('Arial', 'B', 8);
+        $pdf->SetFillColor(33, 37, 41);
+        $pdf->SetTextColor(255, 255, 255);
+        foreach ($headers as $index => $header) {
+            $text = $this->fitPdfText($pdf, $this->toPdfText($header), $widths[$index]);
+            $pdf->Cell($widths[$index], 8, $text, 1, 0, 'C', true);
+        }
+        $pdf->Ln();
+    }
+
+    private function fitPdfText(FPDF $pdf, $text, $width) {
+        while ($text !== '' && $pdf->GetStringWidth($text) > $width - 2) {
+            $text = substr($text, 0, -4) . '...';
+        }
+        return $text;
+    }
+
+    private function toPdfText($text) {
+        $encoded = iconv('UTF-8', 'Windows-1252//TRANSLIT', (string)$text);
+        if ($encoded === false) {
+            throw new \RuntimeException('No se pudo convertir el texto para el reporte PDF.');
+        }
+        return $encoded;
     }
 
 }
