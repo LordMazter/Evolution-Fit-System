@@ -265,7 +265,13 @@ class Router
         break;
       //============== RUTA MODULO REPORTES ===========//
       case "reportes":
-        require_once __DIR__ . "/views/reportes/index.php";
+        $controller = new ControllerReports();
+        $controller->index();
+        break;
+
+      case "reportes/generar":
+        $controller = new ControllerReports();
+        $controller->generarPdf();
         break;
 
       case "reportes/asistencias/fpdf":
