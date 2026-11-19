@@ -4,9 +4,10 @@
 namespace Evofit\Models;
 
 use Evofit\Database\Database;
+use Evofit\Interfaces\ClienteInterface;
 use PDO;
 
-class Cliente
+class Cliente implements ClienteInterface
 {
   // Buscar un cliente por su cédula
   public static function findByCedula($cedula) {

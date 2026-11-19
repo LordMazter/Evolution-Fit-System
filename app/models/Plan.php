@@ -4,9 +4,10 @@
 namespace Evofit\Models;
 
 use Evofit\Database\Database;
+use Evofit\Interfaces\PlanInterface;
 use PDO;
 
-class Plan
+class Plan implements PlanInterface
 {
     // Obtener todos los planes activos
     public static function getAll() {
