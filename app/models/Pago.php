@@ -3,14 +3,13 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use PDO;
 
-class Pago
+class Pago extends Model
 {
   // Listar todos los pagos
   public static function getAll() {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT 
         p.*,
@@ -30,7 +29,7 @@ class Pago
 
   // Registrar un pago
   public static function create($id_cliente, $id_plan, $id_metodo, $id_usuario, $monto, $concepto, $referencia, $fecha) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       INSERT INTO pago (
         id_cliente, 
@@ -68,9 +67,23 @@ class Pago
     ]);
   }
 
+  public static function getDataForApproval(int $id_pago): array|false {
+    $db = self::getConnection();
+    $stmt = $db->prepare("
+      SELECT p.id_cliente, p.id_plan, pl.duracion_plan
+      FROM pago p
+      INNER JOIN plan pl ON p.id_plan = pl.id_plan
+      WHERE p.id_pago = :id_pago
+      LIMIT 1
+      FOR UPDATE
+    ");
+    $stmt->execute(['id_pago' => $id_pago]);
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+  }
+
   // Cambiar el estado del pago (Exclusivo del Manager)
   public static function cambiarEstatus($id_pago, $nuevo_estatus) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "UPDATE pago SET estatus = :estatus WHERE id_pago = :id_pago";
     $stmt = $db->prepare($sql);
     return $stmt->execute([

@@ -1,15 +1,13 @@
 <?php
 // evofit:app/controllers/AuthController.php
 
-namespace Evofit\Controllers;
+namespace Evofit\Controllers\Auth;
 
 use Evofit\Models\Usuario;
 use Evofit\Helpers\Session;
 
-class ControllerAuth
-{
   // Mostrar pantalla principal de bienvenida
-  public function showHome() {
+  function showHome() {
     Session::verifySession();
 
     // Renderizar vista
@@ -17,27 +15,27 @@ class ControllerAuth
   }
 
   // Mostrar pantalla de inicio de sesión
-  public function showLogin() {
+  function showLogin() {
     Session::verifySession();
 
     // Renderizar vista
     require_once __DIR__ . "/../views/auth/login.php";
   }
 
-  public function verifyUser() {
+  function verifyUser() {
     if ($_SERVER["REQUEST_METHOD"] !== "GET") {
-      $this->respondJson(405, "error", "Método no permitido.", null);
+      respondJson(405, "error", "Método no permitido.", null);
     }
 
     $id = $_GET["id"] ?? "";
     if (!is_string($id) || !preg_match('/^\d+$/D', $id)) {
-      $this->respondJson(400, "error", "Introduce una cedula valida", null);
+      respondJson(400, "error", "Introduce una cedula valida", null);
     }
 
     $userData = Usuario::findById($id);
     $exists = is_array($userData);
 
-    $this->respondJson(
+    respondJson(
       200,
       "ok",
       $exists ? "Usuario encontrado." : "No se encontró un usuario activo con esa cédula.",
@@ -46,12 +44,12 @@ class ControllerAuth
   }
 
   // Procesa el envío del formulario de Login
-  public function process() {
-    $isAjax = $this->isAjaxRequest();
+  function process() {
+    $isAjax = isAjaxRequest();
 
     if ($_SERVER["REQUEST_METHOD"] !== "POST") {
       if ($isAjax) {
-        $this->respondJson(405, "error", "Método no permitido.", null);
+        respondJson(405, "error", "Método no permitido.", null);
       }
 
       header("Location: /evofit/index.php?path=login");
@@ -69,7 +67,7 @@ class ControllerAuth
     $password = $requestData["password"] ?? "";
 
     if (!is_string($id) || !is_string($password) || trim($id) === "" || $password === "") {
-      $this->loginFailure(
+      loginFailure(
         "Por favor, introduce una cédula y contraseña para continuar.",
         400,
         $isAjax
@@ -98,24 +96,24 @@ class ControllerAuth
       };
 
       if ($isAjax) {
-        $this->respondJson(200, "ok", "Inicio de sesión exitoso.", null, "/evofit/index.php?path={$destination}");
+        respondJson(200, "ok", "Inicio de sesión exitoso.", null, "/evofit/index.php?path={$destination}");
       }
 
       header("Location: /evofit/index.php?path={$destination}");
       exit();
     } else {
-      $this->loginFailure("Usuario o contraseña incorrectos.", 401, $isAjax);
+      loginFailure("Usuario o contraseña incorrectos.", 401, $isAjax);
     }
   }
 
-  private function isAjaxRequest(): bool {
+  function isAjaxRequest(): bool {
     return strtolower($_SERVER["HTTP_X_REQUESTED_WITH"] ?? "") === "xmlhttprequest"
       || str_contains(strtolower($_SERVER["HTTP_ACCEPT"] ?? ""), "application/json");
   }
 
-  private function loginFailure(string $message, int $statusCode, bool $isAjax): void {
+  function loginFailure(string $message, int $statusCode, bool $isAjax): void {
     if ($isAjax) {
-      $this->respondJson($statusCode, "error", $message, null);
+      respondJson($statusCode, "error", $message, null);
     }
 
     $_SESSION["error"] = $message;
@@ -123,7 +121,7 @@ class ControllerAuth
     exit();
   }
 
-  private function respondJson(int $statusCode, $status, $message = "", $data, $redirect = null) {
+  function respondJson(int $statusCode, $status, $message = "", $data, $redirect = null) {
     http_response_code($statusCode);
     header("Content-Type: application/json; charset=UTF-8");
     echo json_encode([
@@ -134,4 +132,3 @@ class ControllerAuth
     ]);
     exit();
   }
-}

@@ -3,13 +3,12 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use PDO;
 
-class Entrenador
+class Entrenador extends Model
 {
   public static function getTrainers() {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->prepare("
       SELECT id_usuario, nombre_usuario
       FROM usuario
@@ -21,7 +20,7 @@ class Entrenador
   }
 
   public static function isActiveTrainer($trainerUserId) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->prepare("
       SELECT id_usuario
       FROM usuario
@@ -35,30 +34,31 @@ class Entrenador
   }
 
   public static function getCompatibleTrainers(array $requestSchedule) {
-    $db = Database::getConnection();
-    $stmt = $db->prepare("
-      SELECT u.id_usuario, u.nombre_usuario, e.id_coach
-      FROM usuario u
-      LEFT JOIN entrenador e ON e.id_usuario = u.id_usuario
-      WHERE u.id_rol = :id_rol AND u.activo = 1
-      ORDER BY u.nombre_usuario
-    ");
-    $stmt->execute(['id_rol' => Usuario::ROLE_ENTRENADOR]);
-    $trainers = [];
-    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $trainer) {
-      if (!$trainer['id_coach']) {
-        continue;
-      }
-      $availability = self::getAvailabilityByCoach($db, (int)$trainer['id_coach']);
-      if (self::matchesAvailability($requestSchedule, $availability)) {
-        $trainers[] = $trainer;
-      }
+    $db = self::getConnection();
+    return self::filterCompatibleTrainers(
+      $requestSchedule,
+      self::getTrainerAvailabilityData($db, false)
+    );
+  }
+
+  public static function getCompatibleTrainersForRequests(array $requests) {
+    if (!$requests) {
+      return [];
     }
-    return $trainers;
+
+    $trainers = self::getTrainerAvailabilityData(self::getConnection(), false);
+    $compatibleByRequest = [];
+    foreach ($requests as $request) {
+      $compatibleByRequest[(int)$request['id_solicitud']] = self::filterCompatibleTrainers(
+        $request['horarios'],
+        $trainers
+      );
+    }
+    return $compatibleByRequest;
   }
 
   public static function getInboxRequests($trainerUserId = null) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT
         s.id_solicitud,
@@ -75,17 +75,31 @@ class Entrenador
       ORDER BY s.fecha_solicitud ASC, c.apellido_cliente, c.nombre_cliente
     ";
     $requests = $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
-    foreach ($requests as &$request) {
+
+    if ($requests) {
+      $requestIds = array_column($requests, 'id_solicitud');
+      $placeholders = implode(',', array_fill(0, count($requestIds), '?'));
       $stmt = $db->prepare("
-        SELECT dia_semana, hora_inicio, hora_fin
+        SELECT id_solicitud, dia_semana, hora_inicio, hora_fin
         FROM solicitud_entrenador_horario
-        WHERE id_solicitud = :id_solicitud
-        ORDER BY dia_semana, hora_inicio
+        WHERE id_solicitud IN ($placeholders)
+        ORDER BY id_solicitud, dia_semana, hora_inicio
       ");
-      $stmt->execute(['id_solicitud' => $request['id_solicitud']]);
-      $request['horarios'] = $stmt->fetchAll(PDO::FETCH_ASSOC);
+      $stmt->execute($requestIds);
+      $schedules = [];
+      foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $slot) {
+        $schedules[(int)$slot['id_solicitud']][] = [
+          'dia_semana' => $slot['dia_semana'],
+          'hora_inicio' => $slot['hora_inicio'],
+          'hora_fin' => $slot['hora_fin']
+        ];
+      }
+
+      foreach ($requests as &$request) {
+        $request['horarios'] = $schedules[(int)$request['id_solicitud']] ?? [];
+      }
+      unset($request);
     }
-    unset($request);
 
     if ($trainerUserId !== null) {
       $coachId = self::ensureCoachProfile($db, (int)$trainerUserId);
@@ -100,7 +114,7 @@ class Entrenador
   }
 
   public static function getAssignedClients($trainerUserId = null) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT
         c.id_cliente,
@@ -126,13 +140,74 @@ class Entrenador
     $stmt = $db->prepare($sql);
     $stmt->execute($params);
     $clients = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    if (!$clients) {
+      return $clients;
+    }
+
+    $clientIds = array_map(static fn($client) => (int)$client['id_cliente'], $clients);
+    $placeholders = implode(',', array_fill(0, count($clientIds), '?'));
+    $routines = self::fetchRowsByClient($db, "
+      SELECT id_cliente, id_rutina, id_coach, nombre_rutina, activa
+      FROM rutina_entrenamiento
+      WHERE id_cliente IN ($placeholders)
+      ORDER BY id_cliente, activa DESC, nombre_rutina
+    ", $clientIds);
+    $sessions = self::fetchRowsByClient($db, "
+      SELECT
+        s.id_cliente,
+        s.id_sesion,
+        s.id_coach,
+        s.fecha_entrenamiento,
+        s.estado,
+        s.nota,
+        s.id_rutina_agendada,
+        s.id_rutina_realizada,
+        plan.nombre_rutina AS rutina_agendada,
+        hecha.nombre_rutina AS rutina_realizada
+      FROM sesion_entrenamiento s
+      LEFT JOIN rutina_entrenamiento plan ON s.id_rutina_agendada = plan.id_rutina
+      LEFT JOIN rutina_entrenamiento hecha ON s.id_rutina_realizada = hecha.id_rutina
+      WHERE s.id_cliente IN ($placeholders)
+      ORDER BY s.id_cliente, s.fecha_entrenamiento DESC, s.id_sesion DESC
+    ", $clientIds);
+    $attendances = self::fetchRowsByClient($db, "
+      SELECT
+        a.id_cliente,
+        a.id_asist,
+        a.fecha_asist,
+        a.hora_entrada,
+        a.hora_salida,
+        s.id_sesion,
+        s.id_coach AS coach_session_id,
+        s.estado,
+        s.nota,
+        s.id_rutina_realizada,
+        r.nombre_rutina AS rutina_realizada
+      FROM asistencia a
+      LEFT JOIN sesion_entrenamiento s ON s.id_asist = a.id_asist
+      LEFT JOIN rutina_entrenamiento r ON r.id_rutina = s.id_rutina_realizada
+      WHERE a.id_cliente IN ($placeholders)
+      ORDER BY a.id_cliente, a.fecha_asist DESC, a.hora_entrada DESC
+    ", $clientIds);
+
     foreach ($clients as &$client) {
-      $client['rutinas'] = self::getRoutines((int)$client['id_cliente']);
-      $client['sesiones'] = self::getSessions((int)$client['id_cliente']);
-      $client['asistencias_gimnasio'] = self::getGymAttendances((int)$client['id_cliente']);
+      $clientId = (int)$client['id_cliente'];
+      $client['rutinas'] = $routines[$clientId] ?? [];
+      $client['sesiones'] = $sessions[$clientId] ?? [];
+      $client['asistencias_gimnasio'] = $attendances[$clientId] ?? [];
     }
     unset($client);
     return $clients;
+  }
+
+  public static function getTrainersWithAvailability() {
+    $db = self::getConnection();
+    $trainers = self::getTrainerAvailabilityData($db, true);
+    return array_map(static fn($trainer) => [
+      'id_usuario' => $trainer['id_usuario'],
+      'nombre' => $trainer['nombre_usuario'],
+      'franjas' => $trainer['disponibilidad']
+    ], $trainers);
   }
 
   public static function saveRequest($clientId, array $schedule) {
@@ -140,7 +215,7 @@ class Entrenador
       return false;
     }
 
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $db->beginTransaction();
 
     $client = $db->prepare("
@@ -189,7 +264,7 @@ class Entrenador
   }
 
   public static function assignRequest($clientId, $trainerUserId) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $db->beginTransaction();
 
     $stmt = $db->prepare("
@@ -256,7 +331,7 @@ class Entrenador
   }
 
   public static function releaseAssignment($clientId, $trainerUserId = null) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $db->beginTransaction();
     $sql = "
       SELECT c.id_coach, e.id_usuario, s.id_solicitud
@@ -285,7 +360,7 @@ class Entrenador
   }
 
   public static function cancelRequest($clientId, $trainerUserId = null) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $db->beginTransaction();
     $stmt = $db->prepare("
       SELECT s.id_solicitud, s.estado, c.id_coach
@@ -326,13 +401,13 @@ class Entrenador
   }
 
   public static function getAvailability($trainerUserId) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $coachId = self::ensureCoachProfile($db, (int)$trainerUserId);
     return self::getAvailabilityByCoach($db, $coachId);
   }
 
   public static function saveAvailability($trainerUserId, array $schedule) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $db->beginTransaction();
     $coachId = self::ensureCoachProfile($db, (int)$trainerUserId);
 
@@ -375,7 +450,7 @@ class Entrenador
   }
 
   public static function createRoutine($actorUserId, $clientId, $name, $role) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $coachId = self::getAssignedCoachId($db, $clientId);
     if (!$coachId || ($role === 'entrenador' &&
       !self::isAssignedToTrainer($db, $coachId, $actorUserId))) {
@@ -393,7 +468,7 @@ class Entrenador
   }
 
   public static function getRoutines($clientId) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->prepare("
       SELECT id_rutina, id_coach, nombre_rutina, activa
       FROM rutina_entrenamiento
@@ -405,7 +480,7 @@ class Entrenador
   }
 
   public static function deactivateRoutine($actorUserId, $routineId, $role) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->prepare("
       SELECT id_cliente, id_coach
       FROM rutina_entrenamiento
@@ -426,7 +501,7 @@ class Entrenador
   }
 
   public static function scheduleSession($actorUserId, $clientId, $routineId, $date, $role) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $coachId = self::getAssignedCoachId($db, $clientId);
     if (!$coachId || ($role === 'entrenador' &&
       !self::isAssignedToTrainer($db, $coachId, $actorUserId))) {
@@ -453,7 +528,7 @@ class Entrenador
   }
 
   public static function getSessions($clientId) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->prepare("
       SELECT
         s.id_sesion,
@@ -476,7 +551,7 @@ class Entrenador
   }
 
   public static function getGymAttendances($clientId) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->prepare("
       SELECT
         a.id_asist,
@@ -503,7 +578,7 @@ class Entrenador
     if (!in_array($status, ['entrenamiento', 'sin_entrenamiento'], true)) {
       return false;
     }
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $db->beginTransaction();
     $coachId = self::ensureCoachProfile($db, (int)$trainerUserId);
     if (!self::ownsClient($db, $coachId, $clientId)) {
@@ -628,7 +703,7 @@ class Entrenador
     if (!in_array($status, $validStatuses, true)) {
       return false;
     }
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $routineId = $status === 'entrenamiento' && $routineId > 0 ? $routineId : null;
     if ($status === 'entrenamiento' && $routineId === null) {
       return false;
@@ -672,13 +747,13 @@ class Entrenador
   }
 
   public static function canTrainerAccessClient($trainerUserId, $clientId) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $coachId = self::ensureCoachProfile($db, (int)$trainerUserId);
     return self::ownsClient($db, $coachId, $clientId);
   }
 
   public static function canTrainerAccessSession($trainerUserId, $sessionId) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->prepare("
       SELECT s.id_sesion
       FROM sesion_entrenamiento s
@@ -715,6 +790,79 @@ class Entrenador
     ");
     $stmt->execute(['id_coach' => $coachId, 'id_usuario' => $trainerUserId]);
     return (bool)$stmt->fetchColumn();
+  }
+
+  private static function fetchRowsByClient(PDO $db, string $sql, array $clientIds): array {
+    $stmt = $db->prepare($sql);
+    $stmt->execute($clientIds);
+    $rowsByClient = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+      $clientId = (int)$row['id_cliente'];
+      unset($row['id_cliente']);
+      $rowsByClient[$clientId][] = $row;
+    }
+    return $rowsByClient;
+  }
+
+  private static function getTrainerAvailabilityData(PDO $db, bool $ensureProfiles): array {
+    $stmt = $db->prepare("
+      SELECT
+        u.id_usuario,
+        u.nombre_usuario,
+        e.id_coach,
+        d.dia_semana,
+        d.hora_inicio,
+        d.hora_fin
+      FROM usuario u
+      LEFT JOIN entrenador e ON e.id_usuario = u.id_usuario
+      LEFT JOIN disponibilidad_entrenador d ON d.id_coach = e.id_coach
+      WHERE u.id_rol = :id_rol AND u.activo = 1
+      ORDER BY u.nombre_usuario, d.dia_semana, d.hora_inicio
+    ");
+    $stmt->execute(['id_rol' => Usuario::ROLE_ENTRENADOR]);
+
+    $trainers = [];
+    foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+      $userId = (int)$row['id_usuario'];
+      if (!isset($trainers[$userId])) {
+        $coachId = $row['id_coach'];
+        if ($coachId === null && $ensureProfiles) {
+          $coachId = self::ensureCoachProfile($db, $userId);
+        }
+        if ($coachId === null) {
+          continue;
+        }
+        $trainers[$userId] = [
+          'id_usuario' => $row['id_usuario'],
+          'nombre_usuario' => $row['nombre_usuario'],
+          'id_coach' => $coachId,
+          'disponibilidad' => []
+        ];
+      }
+
+      if ($row['dia_semana'] !== null) {
+        $trainers[$userId]['disponibilidad'][] = [
+          'dia_semana' => $row['dia_semana'],
+          'hora_inicio' => $row['hora_inicio'],
+          'hora_fin' => $row['hora_fin']
+        ];
+      }
+    }
+    return array_values($trainers);
+  }
+
+  private static function filterCompatibleTrainers(array $requestSchedule, array $trainers): array {
+    $compatible = [];
+    foreach ($trainers as $trainer) {
+      if (self::matchesAvailability($requestSchedule, $trainer['disponibilidad'])) {
+        $compatible[] = [
+          'id_usuario' => $trainer['id_usuario'],
+          'nombre_usuario' => $trainer['nombre_usuario'],
+          'id_coach' => $trainer['id_coach']
+        ];
+      }
+    }
+    return $compatible;
   }
 
   private static function ensureCoachProfile(PDO $db, $trainerUserId) {

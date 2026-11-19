@@ -1,13 +1,11 @@
 <?php
 // evofit: app/controllers/ControllerPlans.php
 
-namespace Evofit\Controllers;
+namespace Evofit\Controllers\Plans;
 
 use Evofit\Models\Plan;
 
-class ControllerPlans
-{
-  private function checkAccess() {
+function checkAccess() {
     if (!isset($_SESSION['user_id'])) {
       header("Location: /evofit/login");
       exit();
@@ -18,8 +16,8 @@ class ControllerPlans
     }
   }
 
-  public function index() {
-    $this->checkAccess();
+function index() {
+    checkAccess();
     
     $success = $_SESSION['flash_success'] ?? null;
     $error = $_SESSION['flash_error'] ?? null;
@@ -29,8 +27,8 @@ class ControllerPlans
     require_once __DIR__ . "/../views/planes/index.php";
   }
 
-  public function nuevo() {
-    $this->checkAccess();
+function nuevo() {
+    checkAccess();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/planes");
       exit();
@@ -59,8 +57,8 @@ class ControllerPlans
     exit();
   }
 
-  public function editar() {
-    $this->checkAccess();
+function editar() {
+    checkAccess();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/planes");
       exit();
@@ -90,8 +88,8 @@ class ControllerPlans
     exit();
   }
 
-  public function eliminar() {
-    $this->checkAccess();
+function eliminar() {
+    checkAccess();
     $id_plan = (int)($_GET['id'] ?? 0);
     
     if ($id_plan > 0) {
@@ -100,7 +98,6 @@ class ControllerPlans
       } else {
         $_SESSION['flash_error'] = "No se pudo deshabilitar el plan.";
       }
-    }
     header("Location: /evofit/planes");
     exit();
   }

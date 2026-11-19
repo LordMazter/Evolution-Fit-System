@@ -1,14 +1,12 @@
 <?php
 // app/controllers/ControllerUser.php
 
-namespace Evofit\Controllers;
+namespace Evofit\Controllers\Users;
 
 use Evofit\Models\Usuario;
 
-class ControllerUser
-{
   // User administration is restricted to administrators.
-  private function checkAdminAccess() {
+  function checkAdminAccess() {
     if (!isset($_SESSION['user_id'])) {
         header("Location: /evofit/login");
         exit();
@@ -21,8 +19,8 @@ class ControllerUser
   }
   
   // Muestra la lista completa de empleados (Vista Principal)
-  public function index() {
-    $this->checkAdminAccess();
+  function index() {
+    checkAdminAccess();
     
     $success = $_SESSION['flash_success'] ?? null;
     $error = $_SESSION['flash_error'] ?? null;
@@ -34,8 +32,8 @@ class ControllerUser
   }
 
   // Procesa el formulario de creación enviado desde el Modal
-  public function crear() {
-    $this->checkAdminAccess();
+  function crear() {
+    checkAdminAccess();
     
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/usuarios");
@@ -74,8 +72,8 @@ class ControllerUser
     exit();
   }
   
-  public function edit() {
-    $this->checkAdminAccess();
+  function edit() {
+    checkAdminAccess();
     
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/usuarios");
@@ -119,8 +117,8 @@ class ControllerUser
   }
   
   // Realiza el borrado lógico (Soft Delete) del empleado
-  public function eliminar() {
-    $this->checkAdminAccess();
+  function eliminar() {
+    checkAdminAccess();
     
     // Recuperar el ID desde los parámetros de la URL (?id=X)
     $id_usuario = (int)($_GET['id'] ?? 0);
@@ -150,4 +148,3 @@ class ControllerUser
     header("Location: /evofit/usuarios");
     exit();
   }
-}

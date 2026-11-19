@@ -1,21 +1,19 @@
 <?php
 // evofit: app/controllers/ControllerTrainers.php
 
-namespace Evofit\Controllers;
+namespace Evofit\Controllers\Trainers;
 
 use Evofit\Models\Entrenador;
 
-class ControllerTrainers
-{
-  private function requireLogin() {
+function requireLogin() {
     if (!isset($_SESSION['user_id'])) {
       header("Location: /evofit/login");
       exit();
     }
   }
 
-  private function requireManagementRole() {
-    $this->requireLogin();
+function requireManagementRole() {
+    requireLogin();
     if (!in_array($_SESSION['rol'], ['recepcionista', 'administrador'], true)) {
       $_SESSION['flash_error'] = "No tienes permiso para realizar esta acción.";
       header("Location: /evofit/entrenadores/bandeja");
@@ -23,25 +21,22 @@ class ControllerTrainers
     }
   }
 
-  public function inbox() {
-    $this->requireLogin();
+function inbox() {
+    requireLogin();
     $role = $_SESSION['rol'];
     $trainerUserId = $role === 'entrenador' ? (int)$_SESSION['user_id'] : null;
     $requests = Entrenador::getInboxRequests($trainerUserId);
-    $trainersByRequest = [];
-    if ($trainerUserId === null) {
-      foreach ($requests as $request) {
-        $trainersByRequest[(int)$request['id_solicitud']] = Entrenador::getCompatibleTrainers($request['horarios']);
-      }
-    }
+    $trainersByRequest = $trainerUserId === null
+      ? Entrenador::getCompatibleTrainersForRequests($requests)
+      : [];
     $success = $_SESSION['flash_success'] ?? null;
     $error = $_SESSION['flash_error'] ?? null;
     unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     require __DIR__ . '/../views/entrenadores/bandeja.php';
   }
 
-  public function clients() {
-    $this->requireLogin();
+function clients() {
+    requireLogin();
     $role = $_SESSION['rol'];
     $trainerUserId = $role === 'entrenador' ? (int)$_SESSION['user_id'] : null;
     $clients = Entrenador::getAssignedClients($trainerUserId);
@@ -58,30 +53,23 @@ class ControllerTrainers
       $groups[$key]['clientes'][] = $client;
     }
     $availability = $trainerUserId !== null ? Entrenador::getAvailability($trainerUserId) : [];
-    $trainerAvailability = [];
-    if (in_array($role, ['recepcionista', 'administrador'], true)) {
-      foreach (Entrenador::getTrainers() as $trainer) {
-        $trainerAvailability[] = [
-          'id_usuario' => (int)$trainer['id_usuario'],
-          'nombre' => $trainer['nombre_usuario'],
-          'franjas' => Entrenador::getAvailability((int)$trainer['id_usuario'])
-        ];
-      }
-    }
+    $trainerAvailability = in_array($role, ['recepcionista', 'administrador'], true)
+      ? Entrenador::getTrainersWithAvailability()
+      : [];
     $success = $_SESSION['flash_success'] ?? null;
     $error = $_SESSION['flash_error'] ?? null;
     unset($_SESSION['flash_success'], $_SESSION['flash_error']);
     require __DIR__ . '/../views/entrenadores/clientes.php';
   }
 
-  public function saveRequest() {
-    $this->requireManagementRole();
+function saveRequest() {
+    requireManagementRole();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/clientes");
       exit();
     }
     $clientId = (int)($_POST['id_cliente'] ?? 0);
-    $schedule = $this->readSchedule($_POST['franjas'] ?? []);
+    $schedule = readSchedule($_POST['franjas'] ?? []);
     if (!$clientId || $schedule === null) {
       $_SESSION['flash_error'] = "Selecciona al menos un día e indica un rango horario válido.";
       header("Location: /evofit/clientes");
@@ -96,8 +84,8 @@ class ControllerTrainers
     exit();
   }
 
-  public function acceptRequest() {
-    $this->requireLogin();
+function acceptRequest() {
+    requireLogin();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/bandeja");
       exit();
@@ -109,7 +97,7 @@ class ControllerTrainers
     } elseif (in_array($role, ['recepcionista', 'administrador'], true)) {
       $trainerUserId = (int)($_POST['id_entrenador'] ?? 0);
     } else {
-      $this->deny();
+      deny();
     }
 
     if ($clientId < 1 || $trainerUserId < 1 || !Entrenador::assignRequest($clientId, $trainerUserId)) {
@@ -121,15 +109,15 @@ class ControllerTrainers
     exit();
   }
 
-  public function releaseAssignment() {
-    $this->requireLogin();
+function releaseAssignment() {
+    requireLogin();
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/clientes");
       exit();
     }
     $role = $_SESSION['rol'];
     if (!in_array($role, ['entrenador', 'recepcionista', 'administrador'], true)) {
-      $this->deny();
+      deny();
     }
     $trainerUserId = $role === 'entrenador' ? (int)$_SESSION['user_id'] : null;
     $clientId = (int)($_POST['id_cliente'] ?? 0);
@@ -142,11 +130,11 @@ class ControllerTrainers
     exit();
   }
 
-  public function cancelRequest() {
-    $this->requireLogin();
+function cancelRequest() {
+    requireLogin();
     $role = $_SESSION['rol'];
     if (!in_array($role, ['entrenador', 'recepcionista', 'administrador'], true)) {
-      $this->deny();
+      deny();
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/bandeja");
@@ -163,10 +151,10 @@ class ControllerTrainers
     exit();
   }
 
-  public function saveAvailability() {
-    $this->requireLogin();
+function saveAvailability() {
+    requireLogin();
     if (!in_array($_SESSION['rol'], ['entrenador', 'recepcionista', 'administrador'], true)) {
-      $this->deny();
+      deny();
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/clientes");
@@ -175,7 +163,7 @@ class ControllerTrainers
     $trainerUserId = $_SESSION['rol'] === 'entrenador'
       ? (int)$_SESSION['user_id']
       : (int)($_POST['id_entrenador'] ?? 0);
-    $schedule = $this->readSchedule($_POST['franjas'] ?? [], true);
+    $schedule = readSchedule($_POST['franjas'] ?? [], true);
     if ($schedule === null) {
       $_SESSION['flash_error'] = "Revisa los días seleccionados y sus rangos horarios.";
     } elseif ($trainerUserId && Entrenador::isActiveTrainer($trainerUserId) &&
@@ -188,10 +176,10 @@ class ControllerTrainers
     exit();
   }
 
-  public function createRoutine() {
-    $this->requireLogin();
+function createRoutine() {
+    requireLogin();
     if (!in_array($_SESSION['rol'], ['entrenador', 'administrador'], true)) {
-      $this->deny();
+      deny();
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/clientes");
@@ -211,10 +199,10 @@ class ControllerTrainers
     exit();
   }
 
-  public function scheduleSession() {
-    $this->requireLogin();
+function scheduleSession() {
+    requireLogin();
     if (!in_array($_SESSION['rol'], ['entrenador', 'administrador'], true)) {
-      $this->deny();
+      deny();
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/clientes");
@@ -235,10 +223,10 @@ class ControllerTrainers
     exit();
   }
 
-  public function deactivateRoutine() {
-    $this->requireLogin();
+function deactivateRoutine() {
+    requireLogin();
     if (!in_array($_SESSION['rol'], ['entrenador', 'administrador'], true)) {
-      $this->deny();
+      deny();
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/clientes");
@@ -258,10 +246,10 @@ class ControllerTrainers
     exit();
   }
 
-  public function markSession() {
-    $this->requireLogin();
+function markSession() {
+    requireLogin();
     if (!in_array($_SESSION['rol'], ['entrenador', 'administrador'], true)) {
-      $this->deny();
+      deny();
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/clientes");
@@ -273,7 +261,7 @@ class ControllerTrainers
     if ($role === 'entrenador' &&
       (!Entrenador::canTrainerAccessClient((int)$_SESSION['user_id'], $clientId) ||
         !Entrenador::canTrainerAccessSession((int)$_SESSION['user_id'], $sessionId))) {
-      $this->deny();
+      deny();
     }
     $status = trim($_POST['estado'] ?? '');
     $routineId = (int)($_POST['id_rutina_realizada'] ?? 0);
@@ -288,10 +276,10 @@ class ControllerTrainers
     exit();
   }
 
-  public function markGymAttendance() {
-    $this->requireLogin();
+function markGymAttendance() {
+    requireLogin();
     if (!in_array($_SESSION['rol'], ['entrenador', 'recepcionista', 'administrador'], true)) {
-      $this->deny();
+      deny();
     }
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/entrenadores/clientes");
@@ -324,7 +312,7 @@ class ControllerTrainers
     exit();
   }
 
-  private function readSchedule($slots, $allowEmpty = false) {
+function readSchedule($slots, $allowEmpty = false) {
     if (!is_array($slots)) {
       return null;
     }
@@ -353,9 +341,8 @@ class ControllerTrainers
     return $schedule;
   }
 
-  private function deny() {
+function deny() {
     $_SESSION['flash_error'] = "No tienes permiso para realizar esta acción.";
     header("Location: /evofit/entrenadores/bandeja");
     exit();
   }
-}
