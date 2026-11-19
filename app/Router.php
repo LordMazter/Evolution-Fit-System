@@ -75,6 +75,11 @@ class Router
         $controller = new ControllerAuth();
         $controller->showLogin();
         break;
+
+      case "login/verify":
+        $controller = new ControllerAuth();
+        $controller->verifyUser();
+        break;
         
       case "login/access":
         $controller = new ControllerAuth();
