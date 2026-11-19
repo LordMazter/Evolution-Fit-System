@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/evofit/public/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/evofit/public/bootstrap/css/custom.css">
 </head>
-<body class="bg-light d-flex align-items-center justify-content-center vh-100">
+<body class="d-flex align-items-center justify-content-center vh-100" style="background: linear-gradient(to right, #000000, #1f1f1f, #f4d03f);">
   
   <div class="card shadow-sm" style="max-width: 400px; width: 100%;">
     <div class="card-body p-4">
