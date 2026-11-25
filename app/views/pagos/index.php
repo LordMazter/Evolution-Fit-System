@@ -1,6 +1,7 @@
 <?php
 // evofit: app/views/pagos/index.php
 
+$useDataTables = true;
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/navbar.php';
 
@@ -37,8 +38,9 @@ use Evofit\Helpers\Icon;
 
 <div class="card shadow-sm border-0">
   <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0" data-datatable
+        <?php if ($_SESSION["rol"] === "administrador"): ?>data-dt-actions-column="-1"<?php endif; ?>
+        data-dt-empty-message="No se han registrado movimientos de caja.">
         <thead class="table-light text-secondary small text-uppercase">
           <tr>
             <th class="ps-4">Fecha</th>
@@ -54,13 +56,6 @@ use Evofit\Helpers\Icon;
           </tr>
         </thead>
         <tbody class="small">
-          <?php if (empty($pagos)): ?>
-          <tr>
-            <td colspan="<?= ($_SESSION["rol"] === "administrador") ? '8' : '7' ?>" class="text-center text-muted py-4">
-              No se han registrado movimientos de caja.
-            </td>
-          </tr>
-          <?php else : ?>
           <?php foreach ($pagos as $p): ?>
           <tr 
           <?php if($p["estatus"] === 0 && in_array($_SESSION["rol"], ["recepcionista", "administrador"], true)): ?>
@@ -137,10 +132,8 @@ use Evofit\Helpers\Icon;
           </tr>
           <?php endif; ?>
           <?php endforeach; ?>
-          <?php endif; ?>
         </tbody>
       </table>
-    </div>
   </div>
 </div>
 

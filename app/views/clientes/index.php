@@ -1,6 +1,7 @@
 <?php
 // evofit: app/views/clientes/index.php
 
+$useDataTables = true;
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/navbar.php';
 
@@ -33,8 +34,7 @@ $clientModals = '';
 <!-- TABLA PRINCIPAL DE GESTIÓN DE CLIENTES -->
 <div class="card shadow-sm border-0">
   <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0" style="min-width: 1050px;">
+      <table id="clientsTable" class="table table-hover align-middle mb-0" data-datatable data-dt-actions-column="-1" data-dt-empty-message="No hay clientes registrados en el sistema.">
         <thead class="table-light text-secondary small text-uppercase">
           <tr>
             <th class="ps-4">Cliente</th>
@@ -47,11 +47,6 @@ $clientModals = '';
           </tr>
         </thead>
         <tbody class="small">
-          <?php if (empty($clientes)): ?>
-          <tr>
-            <td colspan="7" class="text-center text-muted py-4">No hay clientes registrados en el sistema.</td>
-          </tr>
-          <?php else : ?>
           <?php foreach ($clientes as $c): ?>
           <?php
             $requestSchedule = [];
@@ -241,10 +236,8 @@ $clientModals = '';
           <?php $clientModals .= ob_get_clean(); ?>
 
           <?php endforeach; ?>
-          <?php endif; ?>
         </tbody>
       </table>
-    </div>
   </div>
 </div>
 
