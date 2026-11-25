@@ -71,6 +71,6 @@
 
   <script src="/evofit/public/bootstrap/js/bootstrap.bundle.min.js"></script>
   <script src="/evofit/public/js/jquery-3.7.1.min.js"></script>
-  <script src="/evofit/public/js/login.js?v=2"></script>
+  <script src="/evofit/public/js/validations/validateLogin.js?v=3"></script>
 </body>
 </html>

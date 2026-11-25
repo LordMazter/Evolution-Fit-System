@@ -66,12 +66,13 @@ use Evofit\Helpers\Icon;
               <h5 class="modal-title fw-bold text-dark">Modificar Plan</h5>
               <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
-            <form action="/evofit/planes/editar" method="POST">
+            <form action="/evofit/planes/editar" method="POST" data-verify-url="/evofit/planes/verificar-nombre">
               <input type="hidden" name="id_plan" value="<?= $p['id_plan'] ?>">
               <div class="modal-body text-start">
                 <div class="mb-3">
                   <label class="form-label small fw-bold">Nombre del Plan</label>
                   <input type="text" name="nombre_plan" class="form-control" value="<?= htmlentities($p['nombre_plan']) ?>" required>
+                  <div class="js-plan-name-feedback invalid-feedback" aria-live="polite"></div>
                 </div>
                 <div class="mb-3">
                   <label class="form-label small fw-bold">Costo ($)</label>
@@ -106,11 +107,12 @@ use Evofit\Helpers\Icon;
         <h5 class="modal-title fw-bold">Nuevo Plan</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <form action="/evofit/planes/nuevo" method="POST">
+      <form action="/evofit/planes/nuevo" method="POST" data-verify-url="/evofit/planes/verificar-nombre">
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label small fw-bold" for="plan_name">Nombre del Plan</label>
             <input type="text" name="nombre_plan" id="plan_name" placeholder="Ej. Plan Casual" class="form-control" required>
+            <div class="js-plan-name-feedback invalid-feedback" aria-live="polite"></div>
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold" for="cost_plan">Costo del Plan ($)</label>
@@ -133,4 +135,6 @@ use Evofit\Helpers\Icon;
   </div>
 </div>
 
+<script src="/evofit/public/js/jquery-3.7.1.min.js"></script>
+<script src="/evofit/public/js/validations/validatePlanes.js"></script>
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>
