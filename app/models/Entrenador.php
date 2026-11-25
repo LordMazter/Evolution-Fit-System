@@ -378,7 +378,8 @@ class Entrenador
     $db = Database::getConnection();
     $coachId = self::getAssignedCoachId($db, $clientId);
     if (!$coachId || ($role === 'entrenador' &&
-      !self::isAssignedToTrainer($db, $coachId, $actorUserId))) {
+      !self::isAssignedToTrainer($db, $coachId, $actorUserId)) ||
+      self::routineNameExistsForClient($actorUserId, $clientId, $name, $role) !== false) {
       return false;
     }
     $stmt = $db->prepare("
@@ -390,6 +391,28 @@ class Entrenador
       'id_coach' => $coachId,
       'nombre_rutina' => trim($name)
     ]);
+  }
+
+  public static function routineNameExistsForClient($actorUserId, $clientId, $name, $role) {
+    $db = Database::getConnection();
+    $coachId = self::getAssignedCoachId($db, $clientId);
+    if (!$coachId || ($role === 'entrenador' &&
+      !self::isAssignedToTrainer($db, $coachId, $actorUserId))) {
+      return null;
+    }
+
+    $stmt = $db->prepare("
+      SELECT COUNT(*)
+      FROM rutina_entrenamiento
+      WHERE id_cliente = :id_cliente
+        AND activa = 1
+        AND LOWER(TRIM(nombre_rutina)) = LOWER(TRIM(:nombre))
+    ");
+    $stmt->execute([
+      'id_cliente' => (int)$clientId,
+      'nombre' => trim($name)
+    ]);
+    return (int)$stmt->fetchColumn() > 0;
   }
 
   public static function getRoutines($clientId) {

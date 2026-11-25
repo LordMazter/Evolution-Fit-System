@@ -9,6 +9,24 @@ use PDO;
 
 class Plan implements PlanInterface
 {
+    public static function nameExists($name, $excludeId = 0) {
+      $db = Database::getConnection();
+      $sql = "
+        SELECT COUNT(*)
+        FROM plan
+        WHERE LOWER(TRIM(nombre_plan)) = LOWER(TRIM(:nombre))
+      ";
+      $params = ['nombre' => trim($name)];
+      if ((int)$excludeId > 0) {
+        $sql .= " AND id_plan <> :exclude_id";
+        $params['exclude_id'] = (int)$excludeId;
+      }
+
+      $stmt = $db->prepare($sql);
+      $stmt->execute($params);
+      return (int)$stmt->fetchColumn() > 0;
+    }
+
     // Obtener todos los planes activos
     public static function getAll() {
       $db = Database::getConnection();

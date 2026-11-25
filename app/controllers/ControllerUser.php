@@ -33,6 +33,29 @@ class ControllerUser
     require_once __DIR__ . "/../views/usuarios/index.php";
   }
 
+  public function verificarCedula() {
+    $this->checkAdminAccess();
+    header('Content-Type: application/json');
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+      http_response_code(405);
+      echo json_encode(['error' => 'Método no permitido.']);
+      return;
+    }
+
+    $cedula = $_GET['cedula'] ?? '';
+    if (!is_string($cedula) || !preg_match('/^\d+$/D', $cedula)) {
+      http_response_code(400);
+      echo json_encode(['error' => 'Introduce una cédula válida.']);
+      return;
+    }
+
+    $usuario = Usuario::findById($cedula);
+    $idUsuario = (int)($_GET['id_usuario'] ?? 0);
+    $registrada = is_array($usuario) && (int)$usuario['id_usuario'] !== $idUsuario;
+    echo json_encode(['registrada' => $registrada]);
+  }
+
   // Procesa el formulario de creación enviado desde el Modal
   public function crear() {
     $this->checkAdminAccess();
@@ -50,6 +73,12 @@ class ControllerUser
     
     if (empty($nombre_usuario) || empty($cedula) || empty($password) || !Usuario::isSupportedRole($id_rol)) {
       $_SESSION['flash_error'] = "Completa los campos obligatorios y selecciona uno de los roles habilitados.";
+      header("Location: /evofit/usuarios");
+      exit();
+    }
+
+    if (!preg_match('/^\d+$/D', $cedula)) {
+      $_SESSION['flash_error'] = "La cédula solo debe contener números.";
       header("Location: /evofit/usuarios");
       exit();
     }
@@ -90,6 +119,12 @@ class ControllerUser
     
     if ($id_usuario === 0 || empty($nombre_usuario) || empty($cedula) || !Usuario::isSupportedRole($id_rol)) {
       $_SESSION['flash_error'] = "Completa los campos obligatorios y selecciona uno de los roles habilitados.";
+      header("Location: /evofit/usuarios");
+      exit();
+    }
+
+    if (!preg_match('/^\d+$/D', $cedula)) {
+      $_SESSION['flash_error'] = "La cédula solo debe contener números.";
       header("Location: /evofit/usuarios");
       exit();
     }
