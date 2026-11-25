@@ -201,14 +201,61 @@ class ControllerTrainers
     $name = trim($_POST['nombre_rutina'] ?? '');
     $nameLength = preg_match_all('/./us', $name, $nameCharacters);
     $userId = (int)$_SESSION['user_id'];
-    if (!$clientId || $name === '' || $nameLength === false || $nameLength > 100 ||
-      !Entrenador::createRoutine($userId, $clientId, $name, $_SESSION['rol'])) {
+    $nameExists = $clientId && $name !== ''
+      ? Entrenador::routineNameExistsForClient($userId, $clientId, $name, $_SESSION['rol'])
+      : null;
+    if (!$clientId || $name === '' || $nameLength === false || $nameLength > 100) {
       $_SESSION['flash_error'] = "No se pudo crear la rutina. Debe ser un cliente asignado y el nombre es obligatorio.";
+    } elseif ($nameExists === true) {
+      $_SESSION['flash_error'] = "Ese cliente ya tiene una rutina activa con ese nombre.";
+    } elseif ($nameExists === null ||
+      !Entrenador::createRoutine($userId, $clientId, $name, $_SESSION['rol'])) {
+      $_SESSION['flash_error'] = "No se pudo crear la rutina. Verifica la asignación del cliente.";
     } else {
       $_SESSION['flash_success'] = "La rutina fue agregada al cliente.";
     }
     header("Location: /evofit/entrenadores/clientes");
     exit();
+  }
+
+  public function verificarNombreRutina() {
+    $this->requireLogin();
+    header('Content-Type: application/json');
+
+    if (!in_array($_SESSION['rol'], ['entrenador', 'administrador'], true)) {
+      http_response_code(403);
+      echo json_encode(['error' => 'No tienes permiso para verificar rutinas.']);
+      return;
+    }
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+      http_response_code(405);
+      echo json_encode(['error' => 'Método no permitido.']);
+      return;
+    }
+
+    $clientId = filter_var($_GET['id_cliente'] ?? null, FILTER_VALIDATE_INT);
+    $name = $_GET['nombre'] ?? '';
+    $nameLength = is_string($name) ? preg_match_all('/./us', trim($name)) : false;
+    if (!$clientId || !is_string($name) || trim($name) === '' ||
+      $nameLength === false || $nameLength > 100) {
+      http_response_code(400);
+      echo json_encode(['error' => 'Cliente o nombre de rutina no válido.']);
+      return;
+    }
+
+    $exists = Entrenador::routineNameExistsForClient(
+      (int)$_SESSION['user_id'],
+      $clientId,
+      trim($name),
+      $_SESSION['rol']
+    );
+    if ($exists === null) {
+      http_response_code(403);
+      echo json_encode(['error' => 'El cliente no está asignado a este entrenador.']);
+      return;
+    }
+
+    echo json_encode(['exists' => $exists]);
   }
 
   public function scheduleSession() {

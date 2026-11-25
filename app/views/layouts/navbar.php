@@ -44,9 +44,11 @@ $trainingMenuActive = in_array($current_route, [
         <li>
           <a href="/evofit/usuarios" class="nav-link <?= isActive('usuarios', $current_page) ? 'active' : 'text-dark' ?>"><?= Icon::render('user-happy', 'icon-sm') ?> Usuarios</a>
         </li>
+      <?php endif; ?>
+      <?php if (in_array($_SESSION['rol'] ?? '', ['administrador'], true)): ?>
         <li>
-        <a href="/evofit/reportes" class="nav-link <?= isActive('reportes', $current_page) ? 'active' : 'text-dark' ?>"><?= Icon::render('calendar', 'icon-sm') ?> Reportes</a>
-      </li>
+          <a href="/evofit/reportes" class="nav-link <?= isActive('reportes', $current_page) ? 'active' : 'text-dark' ?>"><?= Icon::render('clipboard-pen', 'icon-sm') ?> Reportes</a>
+        </li>
       <?php endif; ?>
       <li>
         <a href="/evofit/planes" class="nav-link <?= isActive('planes', $current_page) ? 'active' : 'text-dark' ?>"><?= Icon::render('box', 'icon-sm') ?> Planes</a>
@@ -56,7 +58,7 @@ $trainingMenuActive = in_array($current_route, [
     
     <li class="nav-item dropdown">
       <a href="#" class="nav-link dropdown-toggle <?= $trainingMenuActive ? 'active' : 'text-dark' ?>" data-bs-toggle="dropdown" aria-expanded="false">
-        <?= Icon::render('diamond-question-mark', 'icon-sm') ?> Entrenadores
+        <?= Icon::render('people', 'icon-sm') ?> Entrenadores
       </a>
       <ul class="dropdown-menu <?= $isTrainer ? 'position-static w-100 border-0 shadow-none' : '' ?>">
         <li><a class="dropdown-item <?= in_array($current_route, ['entrenadores/bandeja', 'entrenadores'], true) ? 'active' : '' ?>" href="/evofit/entrenadores/bandeja">Bandeja de entrada</a></li>
@@ -77,7 +79,7 @@ $trainingMenuActive = in_array($current_route, [
 <nav class="mobile-nav bg-white border-top d-md-none shadow-lg" aria-label="Navegación principal">
   <?php if ($isTrainer): ?>
     <a href="/evofit/entrenadores/bandeja" class="mobile-nav-link <?= in_array($current_route, ['entrenadores/bandeja', 'entrenadores'], true) ? 'active' : '' ?>">
-      <?= Icon::render('diamond-question-mark', 'icon-sm') ?><span>Bandeja</span>
+      <?= Icon::render('user-square', 'icon-sm') ?><span>Bandeja</span>
     </a>
     <a href="/evofit/entrenadores/clientes" class="mobile-nav-link <?= $current_route === 'entrenadores/clientes' ? 'active' : '' ?>">
       <?= Icon::render('users', 'icon-sm') ?><span>Mis clientes</span>
@@ -97,7 +99,7 @@ $trainingMenuActive = in_array($current_route, [
     </a>
     <div class="dropup">
       <a href="#" class="mobile-nav-link dropdown-toggle <?= $trainingMenuActive ? 'active' : '' ?>" data-bs-toggle="dropdown" aria-expanded="false">
-        <?= Icon::render('diamond-question-mark', 'icon-sm') ?><span>Entrenadores</span>
+        <?= Icon::render('people', 'icon-sm') ?><span>Entrenadores</span>
       </a>
       <ul class="dropdown-menu">
         <li><a class="dropdown-item" href="/evofit/entrenadores/bandeja">Bandeja de entrada</a></li>
@@ -107,6 +109,11 @@ $trainingMenuActive = in_array($current_route, [
     <?php if ($_SESSION['rol'] === 'administrador'): ?>
       <a href="/evofit/usuarios" class="mobile-nav-link <?= isActive('usuarios', $current_page) ?>">
         <?= Icon::render('user-happy', 'icon-sm') ?><span>Usuarios</span>
+      </a>
+    <?php endif; ?>
+    <?php if (in_array($_SESSION['rol'] ?? '', ['administrador'], true)): ?>
+      <a href="/evofit/reportes" class="mobile-nav-link <?= isActive('reportes', $current_page) ?>">
+        <?= Icon::render('clipboard-pen', 'icon-sm') ?><span>Reportes</span>
       </a>
     <?php endif; ?>
    

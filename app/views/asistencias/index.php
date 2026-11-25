@@ -1,6 +1,7 @@
 <?php
 // evofit: app/views/asistencia/index.php
 
+$useDataTables = true;
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/navbar.php';
 ?>
@@ -59,8 +60,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
   </div>
 
   <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0" data-datatable data-dt-actions-column="-1" data-dt-empty-message="No se han registrado ingresos físicos el día de hoy.">
         <thead class="table-light text-secondary small text-uppercase">
           <tr>
             <th class="ps-4">Cliente</th>
@@ -72,13 +72,6 @@ require_once __DIR__ . '/../layouts/navbar.php';
           </tr>
         </thead>
         <tbody class="small">
-          <?php if (empty($asistencias)): ?>
-          <tr>
-            <td colspan="6" class="text-center text-muted py-5">
-              No se han registrado ingresos físicos el día de hoy.
-            </td>
-          </tr>
-          <?php else : ?>
           <?php foreach ($asistencias as $a): ?>
           <tr class="<?= $a['hora_salida'] ? 'table-light text-muted' : '' ?>">
             <td class="ps-4 fw-bold">
@@ -113,10 +106,8 @@ require_once __DIR__ . '/../layouts/navbar.php';
             </td>
           </tr>
           <?php endforeach; ?>
-          <?php endif; ?>
         </tbody>
       </table>
-    </div>
   </div>
 </div>
 

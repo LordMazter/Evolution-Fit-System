@@ -11,6 +11,7 @@ use Evofit\Controllers\ControllerAttend;
 use Evofit\Controllers\ControllerPlans;
 use Evofit\Controllers\ControllerPayments;
 use Evofit\Controllers\ControllerTrainers;
+use Evofit\Controllers\ControllerReports;
 
 class Router
 {
@@ -52,6 +53,7 @@ class Router
         "entrenadores/solicitud/cancelar",
         "entrenadores/disponibilidad",
         "entrenadores/rutina/crear",
+        "entrenadores/rutina/verificar-nombre",
         "entrenadores/rutina/cancelar",
         "entrenadores/sesion/agendar",
         "entrenadores/sesion/marcar",
@@ -73,6 +75,11 @@ class Router
       case "login":
         $controller = new ControllerAuth();
         $controller->showLogin();
+        break;
+
+      case "login/verify":
+        $controller = new ControllerAuth();
+        $controller->verifyUser();
         break;
         
       case "login/access":
@@ -164,6 +171,11 @@ class Router
         $controller = new ControllerUser();
         $controller->crear();
         break;
+
+      case "usuarios/verificar-cedula":
+        $controller = new ControllerUser();
+        $controller->verificarCedula();
+        break;
         
       case "usuarios/editar":
         $controller = new ControllerUser();
@@ -184,6 +196,11 @@ class Router
       case "planes/nuevo":
         $controller = new ControllerPlans();
         $controller->nuevo();
+        break;
+
+      case "planes/verificar-nombre":
+        $controller = new ControllerPlans();
+        $controller->verificarNombre();
         break;
         
       case "planes/editar":
@@ -238,6 +255,11 @@ class Router
         $controller->createRoutine();
         break;
 
+      case "entrenadores/rutina/verificar-nombre":
+        $controller = new ControllerTrainers();
+        $controller->verificarNombreRutina();
+        break;
+
       case "entrenadores/rutina/cancelar":
         $controller = new ControllerTrainers();
         $controller->deactivateRoutine();
@@ -259,7 +281,28 @@ class Router
         break;
       //============== RUTA MODULO REPORTES ===========//
       case "reportes":
-        require_once __DIR__ . "/views/reportes/index.php";
+        $controller = new ControllerReports();
+        $controller->index();
+        break;
+
+      case "reportes/generar":
+        $controller = new ControllerReports();
+        $controller->generarPdf();
+        break;
+
+      case "reportes/asistencias/fpdf":
+        $controller = new ControllerReports();
+        $controller->asistenciasFPDF();
+        break;
+
+      case "reportes/clientes/fpdf":
+        $controller = new ControllerReports();
+        $controller->clientesFPDF();
+        break;
+
+      case "reportes/pagos/fpdf":
+        $controller = new ControllerReports();
+        $controller->pagosFPDF();
         break;
         
        // Ejemplo en un sistema de rutas personalizado o switch/if:

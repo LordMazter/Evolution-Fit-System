@@ -324,11 +324,12 @@ foreach ($availability as $slot) {
                       <h5 class="modal-title fw-bold">Nueva rutina para <?= htmlentities($client['nombre_cliente']) ?></h5>
                       <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                     </div>
-                    <form action="/evofit/entrenadores/rutina/crear" method="POST">
+                    <form action="/evofit/entrenadores/rutina/crear" method="POST" data-verify-url="/evofit/entrenadores/rutina/verificar-nombre">
                       <input type="hidden" name="id_cliente" value="<?= (int)$client['id_cliente'] ?>">
                       <div class="modal-body">
                         <label class="form-label small fw-bold">Nombre de la rutina</label>
                         <input type="text" name="nombre_rutina" class="form-control" maxlength="100" placeholder="Ej. Pierna, Cardio" required>
+                        <div class="js-routine-name-feedback invalid-feedback" aria-live="polite"></div>
                       </div>
                       <div class="modal-footer">
                         <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
@@ -487,4 +488,6 @@ foreach ($availability as $slot) {
   <?php endforeach; ?>
 <?php endif; ?>
 
+<script src="/evofit/public/js/jquery-3.7.1.min.js"></script>
+<script src="/evofit/public/js/validations/validateRutinas.js"></script>
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

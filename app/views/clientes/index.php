@@ -1,13 +1,14 @@
 <?php
 // evofit: app/views/clientes/index.php
 
+$useDataTables = true;
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/navbar.php';
 
 $weekdayLabels = [1 => 'Lunes', 2 => 'Martes', 3 => 'Miércoles', 4 => 'Jueves', 5 => 'Viernes', 6 => 'Sábado', 7 => 'Domingo'];
 $clientModals = '';
 ?>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="/evofit/public/js/jquery-3.7.1.min.js"></script>
 <div class="d-flex justify-content-between align-items-center mb-4">
   <div>
     <h2 class="fw-bold text-dark mb-0">Clientes</h2>
@@ -33,8 +34,7 @@ $clientModals = '';
 <!-- TABLA PRINCIPAL DE GESTIÓN DE CLIENTES -->
 <div class="card shadow-sm border-0">
   <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0" style="min-width: 1050px;">
+      <table id="clientsTable" class="table table-hover align-middle mb-0" data-datatable data-dt-actions-column="-1" data-dt-empty-message="No hay clientes registrados en el sistema.">
         <thead class="table-light text-secondary small text-uppercase">
           <tr>
             <th class="ps-4">Cliente</th>
@@ -47,11 +47,6 @@ $clientModals = '';
           </tr>
         </thead>
         <tbody class="small">
-          <?php if (empty($clientes)): ?>
-          <tr>
-            <td colspan="7" class="text-center text-muted py-4">No hay clientes registrados en el sistema.</td>
-          </tr>
-          <?php else : ?>
           <?php foreach ($clientes as $c): ?>
           <?php
             $requestSchedule = [];
@@ -160,7 +155,7 @@ $clientModals = '';
                   <h5 class="modal-title fw-bold">Editar Perfil de Cliente</h5>
                   <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="/evofit/clientes/editar" method="POST">
+                <form action="/evofit/clientes/editar" method="POST" data-verify-url="/evofit/clientes/verificar-cedula">
                   <input type="hidden" name="id_cliente" value="<?= $c['id_cliente'] ?>">
                   <div class="modal-body">
                     <div class="row g-2 mb-3">
@@ -175,7 +170,8 @@ $clientModals = '';
                     </div>
                     <div class="mb-3">
                       <label class="form-label small fw-bold">Cédula</label>
-                      <input type="number" name="cedula_cliente" class="form-control" value="<?= htmlentities($c['cedula_cliente']) ?>" required>
+                      <input type="text" name="cedula_cliente" class="form-control" inputmode="numeric" pattern="[0-9]+" value="<?= htmlentities($c['cedula_cliente']) ?>" required>
+                      <div class="js-cedula-feedback invalid-feedback" aria-live="polite"></div>
                     </div>
                     <div class="mb-3">
                       <label class="form-label small fw-bold">Teléfono</label>
@@ -240,10 +236,8 @@ $clientModals = '';
           <?php $clientModals .= ob_get_clean(); ?>
 
           <?php endforeach; ?>
-          <?php endif; ?>
         </tbody>
       </table>
-    </div>
   </div>
 </div>
 
@@ -257,7 +251,7 @@ $clientModals = '';
         <h5 class="modal-title fw-bold">Registrar Nuevo Cliente</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <form action="/evofit/clientes/crear" method="POST">
+      <form action="/evofit/clientes/crear" method="POST" data-verify-url="/evofit/clientes/verificar-cedula">
         <div class="modal-body">
           <div class="row g-2 mb-3">
             <div class="col">
@@ -271,8 +265,8 @@ $clientModals = '';
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold">Cédula Identidad</label>
-            <input type="number" name="cedula_cliente" id="cedula_cliente" placeholder="Ej. 25000000" class="form-control" required>
-            <div id="cedula-feedback" class="form-text small mt-1"></div>
+            <input type="text" name="cedula_cliente" id="cedula_cliente" inputmode="numeric" pattern="[0-9]+" placeholder="Ej. 25000000" class="form-control" required>
+            <div id="cedula-feedback" class="js-cedula-feedback invalid-feedback" aria-live="polite"></div>
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold">Teléfono Móvil</label>
@@ -292,43 +286,11 @@ $clientModals = '';
         </div>
         
       </form>
-      <!-- Script de AJAX validacion de ID en tiempo real -->
-<!-- Script de AJAX validacion de ID en tiempo real -->
-<script>
-// Usamos $(document).on para asegurar que detecte el input dentro del modal de Bootstrap
-$(document).ready(function() {
-    $(document).on('input', '#cedula_cliente', function() {
-        let cedula = $(this).val().trim();
-        let $feedback = $('#cedula-feedback');
-        let $btnGuardar = $('#btn-guardar');
-
-        if (cedula.length === 0) {
-            $feedback.text('');
-            $(this).removeClass('is-invalid is-valid');
-            $btnGuardar.prop('disabled', false);
-            return;
-        }
-
-        // Petición AJAX con jQuery
-        $.get('/evofit/clientes/verificar-cedula', { cedula: cedula }, function(data) {
-            console.log("Respuesta del servidor:", data); // <-- Mira esto en la consola F12
-            if (data.registrada) {
-                $feedback.html('<span class="text-danger">⚠️ Esta cédula ya está registrada en el sistema.</span>');
-                $('#cedula_cliente').addClass('is-invalid').removeClass('is-valid');
-                $btnGuardar.prop('disabled', true);
-            } else {
-                $feedback.html('<span class="text-success">✔ Cédula disponible.</span>');
-                $('#cedula_cliente').addClass('is-valid').removeClass('is-invalid');
-                $btnGuardar.prop('disabled', false);
-            }
-        }).fail(function(jqXHR, textStatus, errorThrown) {
-            console.error("Error AJAX:", textStatus, errorThrown);
-        });
-    });
-});
-</script>
     </div>
   </div>
 </div>
+
+<!-- Validación AJAX de la cédula -->
+<script src="/evofit/public/js/validations/validateClientes.js"></script>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>
