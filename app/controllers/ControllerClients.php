@@ -34,14 +34,24 @@ class ControllerClients
   }
   
   public function verificarCedula() {
-    if (isset($_GET['cedula'])) {
-        $cedula = trim($_GET['cedula']);
-        $existe = Cliente::existeCedula($cedula);
-
-        header('Content-Type: application/json');
-        echo json_encode(['registrada' => $existe]);
-        exit;
+    header('Content-Type: application/json');
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+      http_response_code(405);
+      echo json_encode(['error' => 'Método no permitido.']);
+      return;
     }
+
+    $cedula = $_GET['cedula'] ?? '';
+    if (!is_string($cedula) || !preg_match('/^\d+$/D', $cedula)) {
+      http_response_code(400);
+      echo json_encode(['error' => 'Introduce una cédula válida.']);
+      return;
+    }
+
+    $cliente = Cliente::findByCedula($cedula);
+    $idCliente = (int)($_GET['id_cliente'] ?? 0);
+    $registrada = is_array($cliente) && (int)$cliente['id_cliente'] !== $idCliente;
+    echo json_encode(['registrada' => $registrada]);
   }
   // Registrar un nuevo cliente
 
@@ -68,6 +78,12 @@ class ControllerClients
     
     if (empty($cedula) || empty($nombre) || empty($apellido)) {
       $_SESSION['flash_error'] = "Cédula, Nombre y Apellido son campos estrictamente obligatorios.";
+      header("Location: /evofit/clientes");
+      exit();
+    }
+
+    if (!preg_match('/^\d+$/D', $cedula)) {
+      $_SESSION['flash_error'] = "La cédula solo debe contener números.";
       header("Location: /evofit/clientes");
       exit();
     }
@@ -109,6 +125,12 @@ class ControllerClients
     $fecha_nacimiento = trim($_POST['fecha_nacimiento'] ?? '');
     if ($id_cliente === 0 || empty($cedula) || empty($nombre) || empty($apellido)) {
       $_SESSION['flash_error'] = "Los campos obligatorios no pueden quedar vacíos.";
+      header("Location: /evofit/clientes");
+      exit();
+    }
+
+    if (!preg_match('/^\d+$/D', $cedula)) {
+      $_SESSION['flash_error'] = "La cédula solo debe contener números.";
       header("Location: /evofit/clientes");
       exit();
     }

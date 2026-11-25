@@ -53,6 +53,7 @@ class Router
         "entrenadores/solicitud/cancelar",
         "entrenadores/disponibilidad",
         "entrenadores/rutina/crear",
+        "entrenadores/rutina/verificar-nombre",
         "entrenadores/rutina/cancelar",
         "entrenadores/sesion/agendar",
         "entrenadores/sesion/marcar",
@@ -170,6 +171,11 @@ class Router
         $controller = new ControllerUser();
         $controller->crear();
         break;
+
+      case "usuarios/verificar-cedula":
+        $controller = new ControllerUser();
+        $controller->verificarCedula();
+        break;
         
       case "usuarios/editar":
         $controller = new ControllerUser();
@@ -190,6 +196,11 @@ class Router
       case "planes/nuevo":
         $controller = new ControllerPlans();
         $controller->nuevo();
+        break;
+
+      case "planes/verificar-nombre":
+        $controller = new ControllerPlans();
+        $controller->verificarNombre();
         break;
         
       case "planes/editar":
@@ -242,6 +253,11 @@ class Router
       case "entrenadores/rutina/crear":
         $controller = new ControllerTrainers();
         $controller->createRoutine();
+        break;
+
+      case "entrenadores/rutina/verificar-nombre":
+        $controller = new ControllerTrainers();
+        $controller->verificarNombreRutina();
         break;
 
       case "entrenadores/rutina/cancelar":

@@ -160,7 +160,7 @@ $clientModals = '';
                   <h5 class="modal-title fw-bold">Editar Perfil de Cliente</h5>
                   <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-                <form action="/evofit/clientes/editar" method="POST">
+                <form action="/evofit/clientes/editar" method="POST" data-verify-url="/evofit/clientes/verificar-cedula">
                   <input type="hidden" name="id_cliente" value="<?= $c['id_cliente'] ?>">
                   <div class="modal-body">
                     <div class="row g-2 mb-3">
@@ -175,7 +175,8 @@ $clientModals = '';
                     </div>
                     <div class="mb-3">
                       <label class="form-label small fw-bold">Cédula</label>
-                      <input type="number" name="cedula_cliente" class="form-control" value="<?= htmlentities($c['cedula_cliente']) ?>" required>
+                      <input type="text" name="cedula_cliente" class="form-control" inputmode="numeric" pattern="[0-9]+" value="<?= htmlentities($c['cedula_cliente']) ?>" required>
+                      <div class="js-cedula-feedback invalid-feedback" aria-live="polite"></div>
                     </div>
                     <div class="mb-3">
                       <label class="form-label small fw-bold">Teléfono</label>
@@ -257,7 +258,7 @@ $clientModals = '';
         <h5 class="modal-title fw-bold">Registrar Nuevo Cliente</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <form action="/evofit/clientes/crear" method="POST">
+      <form action="/evofit/clientes/crear" method="POST" data-verify-url="/evofit/clientes/verificar-cedula">
         <div class="modal-body">
           <div class="row g-2 mb-3">
             <div class="col">
@@ -271,8 +272,8 @@ $clientModals = '';
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold">Cédula Identidad</label>
-            <input type="number" name="cedula_cliente" id="cedula_cliente" placeholder="Ej. 25000000" class="form-control" required>
-            <div id="cedula-feedback" class="form-text small mt-1"></div>
+            <input type="text" name="cedula_cliente" id="cedula_cliente" inputmode="numeric" pattern="[0-9]+" placeholder="Ej. 25000000" class="form-control" required>
+            <div id="cedula-feedback" class="js-cedula-feedback invalid-feedback" aria-live="polite"></div>
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold">Teléfono Móvil</label>
@@ -297,6 +298,6 @@ $clientModals = '';
 </div>
 
 <!-- Validación AJAX de la cédula -->
-<script src="/evofit/public/js/validations.js"></script>
+<script src="/evofit/public/js/validations/validateClientes.js"></script>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

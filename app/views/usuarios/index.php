@@ -38,6 +38,8 @@ require_once __DIR__ . '/../layouts/navbar.php';
   <div class="alert alert-success small shadow-sm mb-3"><?= htmlentities($success) ?></div>
 <?php endif; ?>
 
+<?php $userModals = ''; ?>
+
 <div class="card shadow-sm border-0">
   <div class="card-body p-0">
     <div class="table-responsive">
@@ -87,6 +89,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
             </tr>
             
             <!--============ MODAL DE EDITAR ===============-->
+            <?php ob_start(); ?>
             <div class="modal fade" id="modalEditarUsuario<?= $u['id_usuario'] ?>" tabindex="-1">
               <div class="modal-dialog modal-dialog-centered">
                 <div class="modal-content">
@@ -94,7 +97,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
                     <h5 class="modal-title fw-bold text-dark">Editar Empleado</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                   </div>
-                  <form action="/evofit/usuarios/editar" method="POST">
+                  <form action="/evofit/usuarios/editar" method="POST" data-user-cedula-form data-verify-url="/evofit/usuarios/verificar-cedula">
                     <input type="hidden" name="id_usuario" value="<?= $u['id_usuario'] ?>">
                     
                     <div class="modal-body text-start">
@@ -104,7 +107,8 @@ require_once __DIR__ . '/../layouts/navbar.php';
                       </div>
                       <div class="mb-3">
                         <label class="form-label small fw-bold">Cédula</label>
-                        <input type="number" name="cedula" class="form-control" value="<?= htmlentities($u['usuario']) ?>" required>
+                        <input type="text" name="cedula" class="form-control" inputmode="numeric" pattern="[0-9]+" value="<?= htmlentities($u['usuario']) ?>" required>
+                        <div class="js-user-cedula-feedback invalid-feedback" aria-live="polite"></div>
                       </div>
                       <div class="mb-3">
                         <label class="form-label small fw-bold">Contraseña (Dejar en blanco para mantener la actual)</label>
@@ -127,6 +131,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
                 </div>
               </div>
             </div>
+            <?php $userModals .= ob_get_clean(); ?>
             <?php endif; ?>
           <?php endforeach; ?>
           <?php endif; ?>
@@ -136,6 +141,8 @@ require_once __DIR__ . '/../layouts/navbar.php';
   </div>
 </div>
 
+<?= $userModals ?>
+
 <!--================= MODAL DE REGISTRAR ================-->
 <div class="modal fade" id="modalUsuario" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
@@ -144,7 +151,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
         <h5 class="modal-title fw-bold">Registrar Empleado</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
-      <form action="/evofit/usuarios/crear" method="POST">
+      <form id="user-create-form" action="/evofit/usuarios/crear" method="POST" data-user-cedula-form data-verify-url="/evofit/usuarios/verificar-cedula">
         <div class="modal-body">
           <div class="mb-3">
             <label class="form-label small fw-bold" for="nombre_usuario">Nombre Completo</label>
@@ -152,7 +159,8 @@ require_once __DIR__ . '/../layouts/navbar.php';
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold" for="cedula">Cédula (Funcionará como su Usuario)</label>
-            <input type="number" name="cedula" id="cedula" class="form-control" required>
+            <input type="text" name="cedula" id="cedula" class="form-control" inputmode="numeric" pattern="[0-9]+" required>
+            <div class="js-user-cedula-feedback invalid-feedback" aria-live="polite"></div>
           </div>
           <div class="mb-3">
             <label class="form-label small fw-bold" for="password">Contraseña Inicial</label>
@@ -175,4 +183,6 @@ require_once __DIR__ . '/../layouts/navbar.php';
   </div>
 </div>
 
+<script src="/evofit/public/js/jquery-3.7.1.min.js"></script>
+<script src="/evofit/public/js/validations/validateUsuarios.js?v=2"></script>
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>
