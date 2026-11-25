@@ -2,14 +2,13 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use PDO;
 
-class Reporte
+class Reporte extends Model
 {
   public static function getClientesReporte(): array
   {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->query("
       SELECT c.cedula_cliente, c.nombre_cliente, c.apellido_cliente,
              c.telefono_cliente, c.correo_cliente, c.activo,
@@ -31,7 +30,7 @@ class Reporte
 
   public static function getUsuariosReporte(): array
   {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->query("
       SELECT u.nombre_usuario, u.activo,
              COALESCE(r.nombre_rol, 'Usuario') AS nombre_rol
@@ -44,7 +43,7 @@ class Reporte
 
   public static function getPlanesReporte(): array
   {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->query("
       SELECT nombre_plan, precio_plan, duracion_plan, activo
       FROM plan
@@ -55,7 +54,7 @@ class Reporte
 
   public static function getEntrenadoresReporte(): array
   {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $stmt = $db->prepare("
       SELECT COALESCE(NULLIF(CONCAT_WS(' ', e.nombre_coach, e.apellido_coach), ''), u.nombre_usuario) AS entrenador_nombre,
              u.activo,

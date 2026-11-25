@@ -3,14 +3,13 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use Evofit\Interfaces\PlanInterface;
 use PDO;
 
-class Plan implements PlanInterface
+class Plan extends Model implements PlanInterface
 {
     public static function nameExists($name, $excludeId = 0) {
-      $db = Database::getConnection();
+      $db = self::getConnection();
       $sql = "
         SELECT COUNT(*)
         FROM plan
@@ -29,14 +28,14 @@ class Plan implements PlanInterface
 
     // Obtener todos los planes activos
     public static function getAll() {
-      $db = Database::getConnection();
+      $db = self::getConnection();
       $sql = "SELECT * FROM plan WHERE activo = 1 ORDER BY precio_plan DESC";
       return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
     }
 
     // Crear un nuevo plan (Por el rol ATC)
     public static function create($nombre, $precio, $duracion, $descripcion) {
-      $db = Database::getConnection();
+      $db = self::getConnection();
       $sql = "
       INSERT INTO plan (
         nombre_plan, 
@@ -61,7 +60,7 @@ class Plan implements PlanInterface
 
     // Actualizar un plan existente
     public static function update($id_plan, $nombre, $precio, $duracion, $descripcion) {
-      $db = Database::getConnection();
+      $db = self::getConnection();
       $sql = "
         UPDATE plan SET 
           nombre_plan = :nombre, 
@@ -83,7 +82,7 @@ class Plan implements PlanInterface
 
     // Borrado lógico de un plan
     public static function delete($id_plan) {
-        $db = Database::getConnection();
+        $db = self::getConnection();
         $sql = "UPDATE plan SET activo = 0 WHERE id_plan = :id_plan";
         $stmt = $db->prepare($sql);
         return $stmt->execute(['id_plan' => (int)$id_plan]);

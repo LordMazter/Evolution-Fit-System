@@ -1,18 +1,15 @@
 <?php
 // evofit: app/controllers/ControllerPayments.php
 
-namespace Evofit\Controllers;
+namespace Evofit\Controllers\Payments;
 
 use Evofit\Models\Pago;
 use Evofit\Models\Cliente;
 use Evofit\Models\Plan;
 use Evofit\Models\MetodoPago;
-use Evofit\Models\Inscripcion;
-use Evofit\Database\Database;
+use Evofit\Services\PagoService;
 
-class ControllerPayments
-{
-  private function checkAuth() {
+function checkAuth() {
     if (!isset($_SESSION['user_id'])) {
       header("Location: /evofit/login");
       exit();
@@ -24,8 +21,8 @@ class ControllerPayments
   }
 
   // Listado de pagos
-  public function index() {
-    $this->checkAuth();
+function index() {
+    checkAuth();
 
     $success = $_SESSION['flash_success'] ?? null;
     $error = $_SESSION['flash_error'] ?? null;
@@ -42,8 +39,8 @@ class ControllerPayments
   }
 
   // Receptionists register payments; administrators can perform the same operation.
-  public function registrar() {
-    $this->checkAuth();
+function registrar() {
+    checkAuth();
 
     if (!in_array($_SESSION['rol'], ['recepcionista', 'administrador'], true)) {
       $_SESSION['flash_error'] = "Acceso denegado: Solo el personal de Atención al Cliente puede registrar pagos.";
@@ -107,8 +104,8 @@ class ControllerPayments
   }
 
   // Only administrators approve, cancel, or reopen payments.
-  public function cambiarEstatus() {
-    $this->checkAuth();
+function cambiarEstatus() {
+    checkAuth();
 
     if ($_SESSION['rol'] !== 'administrador') {
       $_SESSION['flash_error'] = "Acceso denegado.";
@@ -121,31 +118,9 @@ class ControllerPayments
 
     if ($id_pago > 0 && ($nuevo_estatus === 2 || $nuevo_estatus === 0 || $nuevo_estatus === 1)) {
 
-      $datosPago = null;
-      if ($nuevo_estatus === 2) {
-        $db = Database::getConnection();
-        $stmt = $db->prepare("
-          SELECT p.id_cliente, p.id_plan, pl.duracion_plan
-            FROM pago p
-            INNER JOIN plan pl ON p.id_plan = pl.id_plan
-            WHERE p.id_pago = :id_pago LIMIT 1");
-        $stmt->execute(['id_pago' => $id_pago]);
-        $datosPago = $stmt->fetch(\PDO::FETCH_ASSOC);
-      }
-
-      // Actualizar el estatus del pago
-      $result = Pago::cambiarEstatus($id_pago, $nuevo_estatus);
+      $result = PagoService::cambiarEstatus($id_pago, $nuevo_estatus);
 
       if ($result) {
-        // Registramos/renovamos la inscripción automática
-        if ($nuevo_estatus === 2 && $datosPago) {
-          Inscripcion::actualizarOcrear(
-            $datosPago['id_cliente'],
-            $datosPago['id_plan'],
-            $datosPago['duracion_plan']
-          );
-        }
-
         // Asignación limpia de alertas dinámicas
         if ($nuevo_estatus === 2) {
           $_SESSION['flash_success'] = "El pago ha sido aprobado y la inscripción del cliente ha sido activada.";
@@ -157,7 +132,6 @@ class ControllerPayments
       } else {
         $_SESSION['flash_error'] = "No se pudo actualizar el estatus del pago.";
       }
-    }
 
     header("Location: /evofit/pagos");
     exit();

@@ -1,15 +1,13 @@
 <?php
 // evofit: app/controllers/ControllerAttend.php
 
-namespace Evofit\Controllers;
+namespace Evofit\Controllers\Attend;
 
 use Evofit\Models\Asistencia;
 use Evofit\Models\Cliente;
 
-class ControllerAttend
-{
   // Middleware de seguridad interno
-  private function checkAuth() {
+  function checkAuth() {
     if (!isset($_SESSION['user_id'])) {
       header("Location: /evofit/login");
       exit();
@@ -21,8 +19,8 @@ class ControllerAttend
   }
 
   // Datatable de Asistencias
-  public function index() {
-    $this->checkAuth();
+  function index() {
+    checkAuth();
 
     $success = $_SESSION['flash_success'] ?? null;
     $error = $_SESSION['flash_error'] ?? null;
@@ -34,8 +32,8 @@ class ControllerAttend
   }
 
   // Procesar el acceso del cliente por Cédula
-  public function store() {
-    $this->checkAuth();
+  function store() {
+    checkAuth();
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/asistencia");
@@ -92,8 +90,8 @@ class ControllerAttend
   }
 
   // Registrar la hora de salida del cliente (Método GET)
-  public function registrarSalida() {
-    $this->checkAuth();
+  function registrarSalida() {
+    checkAuth();
 
     $id_asist = (int)($_GET['id'] ?? 0);
 
@@ -103,7 +101,6 @@ class ControllerAttend
       } else {
         $_SESSION['flash_error'] = "No se pudo actualizar la hora de salida.";
       }
-    }
 
     header("Location: /evofit/asistencia");
     exit();

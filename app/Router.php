@@ -4,14 +4,23 @@
 namespace Evofit;
 
 use Evofit\Models\Usuario;
-use Evofit\Controllers\ControllerAuth;
-use Evofit\Controllers\ControllerUser;
-use Evofit\Controllers\ControllerClients;
-use Evofit\Controllers\ControllerAttend;
-use Evofit\Controllers\ControllerPlans;
-use Evofit\Controllers\ControllerPayments;
-use Evofit\Controllers\ControllerTrainers;
-use Evofit\Controllers\ControllerReports;
+use Evofit\Controllers\Auth as AuthActions;
+use Evofit\Controllers\Attend as AttendActions;
+use Evofit\Controllers\Clients as ClientActions;
+use Evofit\Controllers\Payments as PaymentActions;
+use Evofit\Controllers\Plans as PlanActions;
+use Evofit\Controllers\Reports as ReportActions;
+use Evofit\Controllers\Trainers as TrainerActions;
+use Evofit\Controllers\Users as UserActions;
+
+require_once __DIR__ . '/controllers/ControllerAuth.php';
+require_once __DIR__ . '/controllers/ControllerAttend.php';
+require_once __DIR__ . '/controllers/ControllerClients.php';
+require_once __DIR__ . '/controllers/ControllerPayments.php';
+require_once __DIR__ . '/controllers/ControllerPlans.php';
+require_once __DIR__ . '/controllers/ControllerReports.php';
+require_once __DIR__ . '/controllers/ControllerTrainers.php';
+require_once __DIR__ . '/controllers/ControllerUser.php';
 
 class Router
 {
@@ -68,23 +77,19 @@ class Router
       //=========== RUTAS DE MODULO LOGIN =========//
       case "home":
         // Vista principal de Evolution Fitness
-        $controller = new ControllerAuth();
-        $controller->showHome();
+        AuthActions\showHome();
         break;
         
       case "login":
-        $controller = new ControllerAuth();
-        $controller->showLogin();
+        AuthActions\showLogin();
         break;
 
       case "login/verify":
-        $controller = new ControllerAuth();
-        $controller->verifyUser();
+        AuthActions\verifyUser();
         break;
         
       case "login/access":
-        $controller = new ControllerAuth();
-        $controller->process();
+        AuthActions\process();
         break;
         
       case "logout":
@@ -107,208 +112,169 @@ class Router
         
       //=========== RUTAS DE MODULO CLIENTES =========//
       case "clientes":
-        $controller = new ControllerClients();
-        $controller->index();
+        ClientActions\index();
         break;
 
       case "clientes/crear":
-        $controller = new ControllerClients();
-        $controller->crear();
+        ClientActions\crear();
         break;
 
       case "clientes/editar":
-        $controller = new ControllerClients();
-        $controller->editar();
+        ClientActions\editar();
         break;
 
       case "clientes/eliminar":
-        $controller = new ControllerClients();
-        $controller->eliminar();
+        ClientActions\eliminar();
         break;
         
       //=============== RUTAS MODULO ASISTENCIAS ==========//
       case "asistencia":
       case "evofit": // Por si entran desde la raíz del proyecto
-        $controller = new ControllerAttend();
-        $controller->index();
+        AttendActions\index();
         break;
         
       // Procesar el modal de acceso
       case "process-asistencia":
-        $controller = new ControllerAttend();
-        $controller->store();
+        AttendActions\store();
         break;
 
       case "asistencia/salida": 
-        $controller = new ControllerAttend();
-        $controller->registrarSalida();
+        AttendActions\registrarSalida();
         break;
         
         
       //============== RUTAS MODULO PAGOS ============//
       case "pagos":
-        $controller = new ControllerPayments();
-        $controller->index();
+        PaymentActions\index();
         break;
         
       case "pagos/registrar":
-        $controller = new ControllerPayments();
-        $controller->registrar();
+        PaymentActions\registrar();
         break;
         
       case "pagos/estatus":
-        $controller = new ControllerPayments();
-        $controller->cambiarEstatus();
+        PaymentActions\cambiarEstatus();
         break;
         
       //============== RUTAS MODULO USUARIO ==========//
       case "usuarios":
-        $controller = new ControllerUser();
-        $controller->index();
+        UserActions\index();
         break;
         
       case "usuarios/crear":
-        $controller = new ControllerUser();
-        $controller->crear();
+        UserActions\crear();
         break;
 
       case "usuarios/verificar-cedula":
-        $controller = new ControllerUser();
-        $controller->verificarCedula();
+        UserActions\verificarCedula();
         break;
         
       case "usuarios/editar":
-        $controller = new ControllerUser();
-        $controller->edit();
+        UserActions\edit();
         break;
         
       case "usuarios/eliminar":
-        $controller = new ControllerUser();
-        $controller->eliminar();
+        UserActions\eliminar();
         break;
 
       //============== RUTAS MODULO PLANES ===============//
       case "planes":
-        $controller = new ControllerPlans();
-        $controller->index();
+        PlanActions\index();
         break;
         
       case "planes/nuevo":
-        $controller = new ControllerPlans();
-        $controller->nuevo();
+        PlanActions\nuevo();
         break;
 
       case "planes/verificar-nombre":
-        $controller = new ControllerPlans();
-        $controller->verificarNombre();
+        PlanActions\verificarNombre();
         break;
         
       case "planes/editar":
-        $controller = new ControllerPlans();
-        $controller->editar();
+        PlanActions\editar();
         break;
         
       case "planes/eliminar":
-        $controller = new ControllerPlans();
-        $controller->eliminar();
+        PlanActions\eliminar();
         break;
         
       //============== RUTAS MODULO ENTRENADOR ===========//
       case "entrenadores":
       case "entrenadores/bandeja":
-        $controller = new ControllerTrainers();
-        $controller->inbox();
+        TrainerActions\inbox();
         break;
 
       case "entrenadores/clientes":
-        $controller = new ControllerTrainers();
-        $controller->clients();
+        TrainerActions\clients();
         break;
 
       case "entrenadores/solicitar":
-        $controller = new ControllerTrainers();
-        $controller->saveRequest();
+        TrainerActions\saveRequest();
         break;
 
       case "entrenadores/aceptar":
-        $controller = new ControllerTrainers();
-        $controller->acceptRequest();
+        TrainerActions\acceptRequest();
         break;
 
       case "entrenadores/liberar":
-        $controller = new ControllerTrainers();
-        $controller->releaseAssignment();
+        TrainerActions\releaseAssignment();
         break;
 
       case "entrenadores/solicitud/cancelar":
-        $controller = new ControllerTrainers();
-        $controller->cancelRequest();
+        TrainerActions\cancelRequest();
         break;
 
       case "entrenadores/disponibilidad":
-        $controller = new ControllerTrainers();
-        $controller->saveAvailability();
+        TrainerActions\saveAvailability();
         break;
 
       case "entrenadores/rutina/crear":
-        $controller = new ControllerTrainers();
-        $controller->createRoutine();
+        TrainerActions\createRoutine();
         break;
 
       case "entrenadores/rutina/verificar-nombre":
-        $controller = new ControllerTrainers();
-        $controller->verificarNombreRutina();
+        TrainerActions\verificarNombreRutina();
         break;
 
       case "entrenadores/rutina/cancelar":
-        $controller = new ControllerTrainers();
-        $controller->deactivateRoutine();
+        TrainerActions\deactivateRoutine();
         break;
 
       case "entrenadores/sesion/agendar":
-        $controller = new ControllerTrainers();
-        $controller->scheduleSession();
+        TrainerActions\scheduleSession();
         break;
 
       case "entrenadores/sesion/marcar":
-        $controller = new ControllerTrainers();
-        $controller->markSession();
+        TrainerActions\markSession();
         break;
 
       case "entrenadores/asistencia/marcar":
-        $controller = new ControllerTrainers();
-        $controller->markGymAttendance();
+        TrainerActions\markGymAttendance();
         break;
       //============== RUTA MODULO REPORTES ===========//
       case "reportes":
-        $controller = new ControllerReports();
-        $controller->index();
+        ReportActions\index();
         break;
 
       case "reportes/generar":
-        $controller = new ControllerReports();
-        $controller->generarPdf();
+        ReportActions\generarPdf();
         break;
 
       case "reportes/asistencias/fpdf":
-        $controller = new ControllerReports();
-        $controller->asistenciasFPDF();
+        ReportActions\asistenciasFPDF();
         break;
 
       case "reportes/clientes/fpdf":
-        $controller = new ControllerReports();
-        $controller->clientesFPDF();
+        ReportActions\clientesFPDF();
         break;
 
       case "reportes/pagos/fpdf":
-        $controller = new ControllerReports();
-        $controller->pagosFPDF();
+        ReportActions\pagosFPDF();
         break;
         
        // Ejemplo en un sistema de rutas personalizado o switch/if:
       case "clientes/verificar-cedula":
-    $controller = new ControllerClients();
-    $controller->verificarCedula();
+        ClientActions\verificarCedula();
     break;
 
       //========= RUTA POR DEFECTO =========//
