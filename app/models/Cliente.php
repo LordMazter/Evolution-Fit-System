@@ -3,15 +3,14 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use Evofit\Interfaces\ClienteInterface;
 use PDO;
 
-class Cliente implements ClienteInterface
+class Cliente extends Model implements ClienteInterface
 {
   // Buscar un cliente por su cédula
   public static function findByCedula($cedula) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT * 
       FROM cliente
@@ -24,14 +23,14 @@ class Cliente implements ClienteInterface
   }
 
   public static function existeCedula(string $cedula): bool {
-    $db = Database::getConnection(); // O tu forma de conectar a la BD
+    $db = self::getConnection(); // O tu forma de conectar a la BD
     $stmt = $db->prepare("SELECT COUNT(*) FROM cliente WHERE cedula_cliente = ?");
     $stmt->execute([$cedula]);
     return $stmt->fetchColumn() > 0; // Devuelve true si ya existe, false si está libre
 }
   // Listar todos los clientes activos
   public static function getAll() {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT 
         c.*, 
@@ -72,7 +71,7 @@ class Cliente implements ClienteInterface
 
   // Registrar nuevo cliente
   public static function create($cedula, $id_usuario_atc, $nombre, $apellido, $telefono, $correo, $fecha_nacimiento, $id_coach = null) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       INSERT INTO cliente (
         cedula_cliente, 
@@ -100,7 +99,7 @@ class Cliente implements ClienteInterface
 
   // Actualizar datos del cliente
   public static function update($id_cliente, $cedula, $nombre, $apellido, $telefono, $correo, $fecha_nacimiento) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       UPDATE cliente SET
         cedula_cliente = :cedula,
@@ -125,7 +124,7 @@ class Cliente implements ClienteInterface
 
   // Borrado lógico
   public static function delete($id_cliente) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "UPDATE cliente SET activo = 0 WHERE id_cliente = :id_cliente";
     $stmt = $db->prepare($sql);
     return $stmt->execute(['id_cliente' => (int)$id_cliente]);

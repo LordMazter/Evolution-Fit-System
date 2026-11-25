@@ -3,15 +3,14 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use Evofit\Models\Inscripcion;
 use PDO;
 
-class Asistencia
+class Asistencia extends Model
 {
   // Traer el listado de asistencias
   public static function getToday() {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT a.*,
         CONCAT(c.nombre_cliente, ' ', c.apellido_cliente) AS cliente_nombre,
@@ -27,7 +26,7 @@ class Asistencia
   }
 
   public static function getAll() {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT a.*,
         CONCAT(c.nombre_cliente, ' ', c.apellido_cliente) AS cliente_nombre,
@@ -48,7 +47,7 @@ class Asistencia
 
   // Verifica si el cliente ya marcó entrada el día de hoy y no ha salido
   public static function checkActivoHoy($id_cliente) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT * FROM asistencia
       WHERE id_cliente = :id_cliente
@@ -62,7 +61,7 @@ class Asistencia
 
   // Registrar Entrada de Asistencia
   public static function registrarEntrada($id_cliente, $id_usuario) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       INSERT INTO asistencia (
         id_cliente, 
@@ -80,7 +79,7 @@ class Asistencia
 
   // Registrar la Salida del cliente
   public static function registrarSalida($id_asist) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "UPDATE asistencia SET hora_salida = CURTIME() WHERE id_asist = :id_asist";
     $stmt = $db->prepare($sql);
     return $stmt->execute(['id_asist' => $id_asist]);

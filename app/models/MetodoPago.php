@@ -3,14 +3,13 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use PDO;
 
-class MetodoPago
+class MetodoPago extends Model
 {
   // Obtener métodos de pago disponibles
   public static function getAll() {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     return $db->query("SELECT * FROM metodo_pago ORDER BY id_metodo ASC")->fetchAll(PDO::FETCH_ASSOC);
   }
 }

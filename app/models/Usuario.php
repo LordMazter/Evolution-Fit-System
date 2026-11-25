@@ -3,10 +3,9 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use PDO;
 
-class Usuario
+class Usuario extends Model
 {
   public const ROLE_ADMINISTRADOR = 1;
   public const ROLE_RECEPCIONISTA = 2;
@@ -27,7 +26,7 @@ class Usuario
 
   // Buscar un usuario por su cédula (Usado en el Login)
   public static function findById($cedula) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT * FROM usuario 
       WHERE usuario = :cedula
@@ -42,7 +41,7 @@ class Usuario
   
   // Listar todos los usuarios y su nombre de rol
   public static function getAll() {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT 
         u.id_usuario, 
@@ -71,7 +70,7 @@ class Usuario
       return false;
     }
 
-    $db = Database::getConnection();
+    $db = self::getConnection();
     
     // #SEGURIDAD: Encriptamos la contraseña con BCRYPT antes de guardarla
     $passwordHash = password_hash($password, PASSWORD_BCRYPT);
@@ -106,7 +105,7 @@ class Usuario
       return false;
     }
 
-    $db = Database::getConnection();
+    $db = self::getConnection();
     
     // Si el administrador no introduce una contraseña nueva, mantenemos la actual.
     if (!empty($password)) {
@@ -148,7 +147,7 @@ class Usuario
 
   // Eliminar a un miembro del staff (desabilita de la database)
   public static function delete($id_usuario) {
-    $db  = Database::getConnection();
+    $db  = self::getConnection();
     $sql = "
       UPDATE usuario 
       SET activo = 0 

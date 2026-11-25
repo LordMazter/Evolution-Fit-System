@@ -1,14 +1,12 @@
 <?php
 // evofit: app/controllers/ControllerClientes.php
 
-namespace Evofit\Controllers;
+namespace Evofit\Controllers\Clients;
 
 use Evofit\Models\Cliente;
 use Evofit\Models\Plan;
 
-class ControllerClients
-{
-  private function checkAccess() {
+function checkAccess() {
     if (!isset($_SESSION['user_id'])) {
       header("Location: /evofit/login");
       exit();
@@ -20,8 +18,8 @@ class ControllerClients
   }
 
   // Vista principal: Lista de clientes
-  public function index() {
-    $this->checkAccess();
+function index() {
+    checkAccess();
 
     $success = $_SESSION['flash_success'] ?? null;
     $error = $_SESSION['flash_error'] ?? null;
@@ -33,7 +31,7 @@ class ControllerClients
     require_once __DIR__ . "/../views/clientes/index.php";
   }
   
-  public function verificarCedula() {
+function verificarCedula() {
     header('Content-Type: application/json');
     if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
       http_response_code(405);
@@ -55,8 +53,8 @@ class ControllerClients
   }
   // Registrar un nuevo cliente
 
-  public function crear() {
-    $this->checkAccess();
+function crear() {
+    checkAccess();
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/clientes");
@@ -108,8 +106,8 @@ class ControllerClients
   }
 
   // Editar datos de un cliente existente
-  public function editar() {
-    $this->checkAccess();
+function editar() {
+    checkAccess();
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/clientes");
@@ -157,8 +155,8 @@ class ControllerClients
   }
 
   // Eliminación lógico 
-  public function eliminar() {
-    $this->checkAccess();
+function eliminar() {
+    checkAccess();
     $id_cliente = (int)($_GET['id'] ?? 0);
 
     if ($id_cliente > 0) {
@@ -172,4 +170,3 @@ class ControllerClients
     header("Location: /evofit/clientes");
     exit();
   }
-}
