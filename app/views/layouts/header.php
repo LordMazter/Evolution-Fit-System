@@ -6,6 +6,11 @@
   <title>Evolution Fitness</title>
   <link rel="stylesheet" href="/evofit/public/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="/evofit/public/bootstrap/css/custom.css?v=1">
+  <?php if (!empty($useDataTables)): ?>
+  <link rel="stylesheet" href="/evofit/public/datatables/css/dataTables.bootstrap5.min.css">
+  <link rel="stylesheet" href="/evofit/public/datatables/css/responsive.bootstrap5.min.css">
+  <link rel="stylesheet" href="/evofit/public/datatables/css/evofit-datatables.css">
+  <?php endif; ?>
   <style>
     /* Ajustes para diseño híbrido */
     @media (min-width: 768px) {

@@ -1,6 +1,7 @@
 <?php
 // evofit: app/views/usuarios/index.php
 
+$useDataTables = true;
 require_once __DIR__ . '/../layouts/header.php';
 require_once __DIR__ . '/../layouts/navbar.php';
 ?>
@@ -42,8 +43,7 @@ require_once __DIR__ . '/../layouts/navbar.php';
 
 <div class="card shadow-sm border-0">
   <div class="card-body p-0">
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
+      <table class="table table-hover align-middle mb-0" data-datatable data-dt-actions-column="-1" data-dt-empty-message="No hay personal registrado en el sistema.">
         <thead class="table-light text-secondary small text-uppercase">
           <tr>
             <th class="ps-4">Nombre</th>
@@ -53,11 +53,6 @@ require_once __DIR__ . '/../layouts/navbar.php';
           </tr>
         </thead>
         <tbody class="small">
-          <?php if (empty($usuarios)): ?>
-            <tr>
-              <td colspan="4" class="text-center text-muted py-4">No hay personal registrado en el sistema.</td>
-            </tr>
-          <?php else : ?>
           <?php foreach ($usuarios as $u): ?>
             <?php if ((int)$u['id_usuario'] !== (int)$_SESSION['user_id']): ?>
             <tr class="hide-soft-focus">
@@ -134,10 +129,8 @@ require_once __DIR__ . '/../layouts/navbar.php';
             <?php $userModals .= ob_get_clean(); ?>
             <?php endif; ?>
           <?php endforeach; ?>
-          <?php endif; ?>
         </tbody>
       </table>
-    </div>
   </div>
 </div>
 
