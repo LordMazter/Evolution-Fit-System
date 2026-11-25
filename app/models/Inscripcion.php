@@ -3,18 +3,23 @@
 
 namespace Evofit\Models;
 
-use Evofit\Database\Database;
 use PDO;
 
-class Inscripcion
+class Inscripcion extends Model
 {
   // Crear o actualizar la inscripción activa de un cliente.
   public static function actualizarOcrear($id_cliente, $id_plan, $duracion_dias) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $hoy = date('Y-m-d');
 
     // Consultar si el cliente ya tiene una inscripción registrada
-    $stmtCheck = $db->prepare("SELECT fecha_fin FROM inscripcion WHERE id_cliente = :id_cliente LIMIT 1");
+    $stmtCheck = $db->prepare("
+      SELECT fecha_fin
+      FROM inscripcion
+      WHERE id_cliente = :id_cliente
+      LIMIT 1
+      FOR UPDATE
+    ");
     $stmtCheck->execute(['id_cliente' => $id_cliente]);
     $inscripcionActual = $stmtCheck->fetch(PDO::FETCH_ASSOC);
 
@@ -57,7 +62,7 @@ class Inscripcion
 
   // Buscar la inscripción vigente
   public static function obtenerVigente($id_cliente) {
-    $db = Database::getConnection();
+    $db = self::getConnection();
     $sql = "
       SELECT i.*, p.nombre_plan 
         FROM inscripcion i

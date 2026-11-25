@@ -1,16 +1,14 @@
 <?php
 // evofit: app/controllers/ControllerReports.php
 
-namespace Evofit\Controllers;
+namespace Evofit\Controllers\Reports;
 
 use Evofit\Models\Asistencia;
 use Evofit\Models\Pago;
 use Evofit\Models\Reporte;
 use FPDF;
 
-class ControllerReports
-{
-  private function checkAccess(?string $reportType = null): void
+function checkAccess(?string $reportType = null): void
   {
     if (!isset($_SESSION['user_id'])) {
       header("Location: /evofit/login");
@@ -33,13 +31,13 @@ class ControllerReports
     }
   }
 
-  public function index(): void
+function index(): void
   {
-    $this->checkAccess();
+    checkAccess();
     require_once __DIR__ . "/../views/reportes/index.php";
   }
 
-  public function generarPdf(): void
+function generarPdf(): void
   {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       header("Location: /evofit/reportes");
@@ -61,14 +59,14 @@ class ControllerReports
       exit("Tipo de reporte no válido.");
     }
 
-    $this->checkAccess($reportType);
-    $method = $reportMethods[$reportType];
-    $this->$method();
+    checkAccess($reportType);
+    $method = __NAMESPACE__ . '\\' . $reportMethods[$reportType];
+    $method();
   }
 
-  public function asistenciasFPDF(): void
+function asistenciasFPDF(): void
   {
-    $this->checkAccess('asistencias');
+    checkAccess('asistencias');
     $rows = array_map(static function ($row) {
       return [
         $row['cedula_cliente'],
@@ -78,7 +76,7 @@ class ControllerReports
       ];
     }, Asistencia::getAll());
 
-    $this->outputTableReport(
+    outputTableReport(
       'Historial de Asistencias',
       ['Cédula', 'Cliente', 'Fecha / Hora de Entrada', 'Hora de Salida'],
       [35, 75, 65, 50],
@@ -87,9 +85,9 @@ class ControllerReports
     );
   }
 
-  public function clientesFPDF(): void
+function clientesFPDF(): void
   {
-    $this->checkAccess('clientes');
+    checkAccess('clientes');
     $rows = array_map(static function ($row) {
       return [
         $row['cedula_cliente'],
@@ -103,7 +101,7 @@ class ControllerReports
       ];
     }, Reporte::getClientesReporte());
 
-    $this->outputTableReport(
+    outputTableReport(
       'Historial de Clientes',
       ['Cédula', 'Cliente', 'Teléfono', 'Correo', 'Plan', 'Membresía', 'Entrenador', 'Estado'],
       [26, 41, 20, 45, 33, 31, 50, 31],
@@ -113,9 +111,9 @@ class ControllerReports
     );
   }
 
-  public function pagosFPDF(): void
+function pagosFPDF(): void
   {
-    $this->checkAccess('pagos');
+    checkAccess('pagos');
     $rows = array_map(static function ($row) {
       $status = [0 => 'Anulado', 1 => 'Pendiente', 2 => 'Aprobado'];
       return [
@@ -132,7 +130,7 @@ class ControllerReports
       ];
     }, Pago::getAll());
 
-    $this->outputTableReport(
+    outputTableReport(
       'Historial de Pagos',
       ['N°', 'Cédula', 'Cliente', 'Plan', 'Monto', 'Fecha', 'Método', 'Referencia', 'Estado', 'Cajero'],
       [14, 24, 36, 32, 20, 26, 25, 32, 28, 40],
@@ -142,9 +140,9 @@ class ControllerReports
     );
   }
 
-  public function usuariosFPDF(): void
+function usuariosFPDF(): void
   {
-    $this->checkAccess('usuarios');
+    checkAccess('usuarios');
     $rows = array_map(static function ($row) {
       return [
         $row['nombre_usuario'],
@@ -153,7 +151,7 @@ class ControllerReports
       ];
     }, Reporte::getUsuariosReporte());
 
-    $this->outputTableReport(
+    outputTableReport(
       'Usuarios del Sistema',
       ['Nombre de Usuario', 'Rol', 'Estado'],
       [130, 100, 47],
@@ -162,9 +160,9 @@ class ControllerReports
     );
   }
 
-  public function planesFPDF(): void
+function planesFPDF(): void
   {
-    $this->checkAccess('planes');
+    checkAccess('planes');
     $rows = array_map(static function ($row) {
       return [
         $row['nombre_plan'],
@@ -174,7 +172,7 @@ class ControllerReports
       ];
     }, Reporte::getPlanesReporte());
 
-    $this->outputTableReport(
+    outputTableReport(
       'Planes y Membresías',
       ['Plan', 'Precio', 'Duración', 'Estado'],
       [127, 55, 45, 50],
@@ -183,9 +181,9 @@ class ControllerReports
     );
   }
 
-  public function entrenadoresFPDF(): void
+function entrenadoresFPDF(): void
   {
-    $this->checkAccess('entrenadores');
+    checkAccess('entrenadores');
     $rows = array_map(static function ($row) {
       return [
         $row['entrenador_nombre'],
@@ -196,7 +194,7 @@ class ControllerReports
       ];
     }, Reporte::getEntrenadoresReporte());
 
-    $this->outputTableReport(
+    outputTableReport(
       'Entrenadores y Clientes Asignados',
       ['Entrenador', 'Cliente asignado', 'Cédula', 'Total clientes', 'Estado'],
       [55, 115, 32, 40, 35],
@@ -205,7 +203,7 @@ class ControllerReports
     );
   }
 
-  private function outputTableReport(
+function outputTableReport(
     string $title,
     array $headers,
     array $widths,
@@ -225,26 +223,26 @@ class ControllerReports
       throw new \RuntimeException('No se encontró el logo requerido para los reportes.');
     }
     $generatedAt = date('d/m/Y H:i');
-    $this->writeReportHeader($pdf, $title, $logoPath, $generatedAt);
+    writeReportHeader($pdf, $title, $logoPath, $generatedAt);
 
-    $this->writeTableHeader($pdf, $headers, $widths, $fontSize);
+    writeTableHeader($pdf, $headers, $widths, $fontSize);
     $pdf->SetFont('Arial', '', $fontSize);
     $pdf->SetTextColor(0, 0, 0);
 
     if (!$rows) {
-      $pdf->Cell(array_sum($widths), 8, $this->toPdfText('Sin registros'), 1, 1, 'C');
+      $pdf->Cell(array_sum($widths), 8, toPdfText('Sin registros'), 1, 1, 'C');
     } else {
       foreach ($rows as $row) {
         if ($pdf->GetY() + 7 > $pdf->GetPageHeight() - 15) {
           $pdf->AddPage();
-          $this->writeReportHeader($pdf, $title, $logoPath, $generatedAt);
-          $this->writeTableHeader($pdf, $headers, $widths, $fontSize);
+          writeReportHeader($pdf, $title, $logoPath, $generatedAt);
+          writeTableHeader($pdf, $headers, $widths, $fontSize);
           $pdf->SetFont('Arial', '', $fontSize);
           $pdf->SetTextColor(0, 0, 0);
         }
 
         foreach ($row as $index => $value) {
-          $text = $this->fitPdfText($pdf, $this->toPdfText((string)$value), $widths[$index]);
+          $text = fitPdfText($pdf, toPdfText((string)$value), $widths[$index]);
           $pdf->Cell($widths[$index], 7, $text, 1, 0, 'L');
         }
         $pdf->Ln();
@@ -255,17 +253,17 @@ class ControllerReports
     exit();
   }
 
-  private function writeReportHeader(FPDF $pdf, string $title, string $logoPath, string $generatedAt): void
+function writeReportHeader(FPDF $pdf, string $title, string $logoPath, string $generatedAt): void
   {
     $pdf->Image($logoPath, 12, 10, 18);
     $pdf->SetXY(32, 10);
     $pdf->SetFont('Arial', 'B', 15);
     $pdf->SetTextColor(33, 37, 41);
-    $pdf->Cell(255, 10, $this->toPdfText('EVOFIT - ' . $title), 0, 1, 'C');
+    $pdf->Cell(255, 10, toPdfText('EVOFIT - ' . $title), 0, 1, 'C');
     $pdf->SetXY(10, 21);
     $pdf->SetFont('Arial', '', 9);
     $pdf->SetTextColor(110, 110, 110);
-    $pdf->Cell(277, 6, $this->toPdfText('Fecha de generación: ' . $generatedAt), 0, 1, 'C');
+    $pdf->Cell(277, 6, toPdfText('Fecha de generación: ' . $generatedAt), 0, 1, 'C');
     $pdf->SetDrawColor(255, 183, 3);
     $pdf->SetLineWidth(0.6);
     $pdf->Line(10, 30, 287, 30);
@@ -273,19 +271,19 @@ class ControllerReports
     $pdf->SetY(34);
   }
 
-  private function writeTableHeader(FPDF $pdf, array $headers, array $widths, int $fontSize): void
+function writeTableHeader(FPDF $pdf, array $headers, array $widths, int $fontSize): void
   {
     $pdf->SetFont('Arial', 'B', $fontSize);
     $pdf->SetFillColor(33, 37, 41);
     $pdf->SetTextColor(255, 255, 255);
     foreach ($headers as $index => $header) {
-      $text = $this->fitPdfText($pdf, $this->toPdfText($header), $widths[$index]);
+      $text = fitPdfText($pdf, toPdfText($header), $widths[$index]);
       $pdf->Cell($widths[$index], 8, $text, 1, 0, 'C', true);
     }
     $pdf->Ln();
   }
 
-  private function fitPdfText(FPDF $pdf, string $text, int $width): string
+function fitPdfText(FPDF $pdf, string $text, int $width): string
   {
     while ($text !== '' && $pdf->GetStringWidth($text) > $width - 2) {
       $text = substr($text, 0, -4) . '...';
@@ -293,7 +291,7 @@ class ControllerReports
     return $text;
   }
 
-  private function toPdfText(string $text): string
+function toPdfText(string $text): string
   {
     $encoded = iconv('UTF-8', 'Windows-1252//TRANSLIT', $text);
     if ($encoded === false) {
@@ -301,4 +299,3 @@ class ControllerReports
     }
     return $encoded;
   }
-}
