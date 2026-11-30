@@ -25,7 +25,7 @@ class Asistencia extends Model
     return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
   }
 
-  public static function getAll() {
+  public static function getAll(array $filters = []) {
     $db = self::getConnection();
     $sql = "
       SELECT a.*,
@@ -35,9 +35,32 @@ class Asistencia extends Model
       FROM asistencia a
       INNER JOIN cliente c ON a.id_cliente = c.id_cliente
       INNER JOIN usuario u ON a.id_usuario = u.id_usuario
-      ORDER BY a.fecha_asist DESC, a.id_asist DESC
     ";
-    return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    $where = [];
+    $params = [];
+    if (array_key_exists('fecha_desde', $filters)) {
+      $where[] = "a.fecha_asist >= :fecha_desde";
+      $params['fecha_desde'] = $filters['fecha_desde'];
+    }
+    if (array_key_exists('fecha_hasta', $filters)) {
+      $where[] = "a.fecha_asist <= :fecha_hasta";
+      $params['fecha_hasta'] = $filters['fecha_hasta'];
+    }
+    if (array_key_exists('id_cliente', $filters)) {
+      $where[] = "a.id_cliente = :id_cliente";
+      $params['id_cliente'] = (int)$filters['id_cliente'];
+    }
+    if (array_key_exists('id_usuario', $filters)) {
+      $where[] = "a.id_usuario = :id_usuario";
+      $params['id_usuario'] = (int)$filters['id_usuario'];
+    }
+    if ($where) {
+      $sql .= " WHERE " . implode(' AND ', $where);
+    }
+    $sql .= " ORDER BY a.fecha_asist DESC, a.id_asist DESC";
+    $stmt = $db->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
   }
 
   // Verifica si un cliente tiene un plan activo y pago 

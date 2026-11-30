@@ -8,10 +8,10 @@ use PDO;
 class Pago extends Model
 {
   // Listar todos los pagos
-  public static function getAll() {
+  public static function getAll(array $filters = []) {
     $db = self::getConnection();
     $sql = "
-      SELECT 
+      SELECT
         p.*,
         CONCAT(c.nombre_cliente, ' ', c.apellido_cliente) AS cliente_nombre,
         c.cedula_cliente,
@@ -23,8 +23,40 @@ class Pago extends Model
       INNER JOIN plan pl ON p.id_plan = pl.id_plan
       INNER JOIN metodo_pago m ON p.id_metodo = m.id_metodo
       INNER JOIN usuario u ON p.id_usuario = u.id_usuario
-      ORDER BY p.id_pago DESC";
-    return $db->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+    ";
+    $where = [];
+    $params = [];
+    if (array_key_exists('fecha_desde', $filters)) {
+      $where[] = "p.fecha_pago >= :fecha_desde";
+      $params['fecha_desde'] = $filters['fecha_desde'];
+    }
+    if (array_key_exists('fecha_hasta', $filters)) {
+      $where[] = "p.fecha_pago <= :fecha_hasta";
+      $params['fecha_hasta'] = $filters['fecha_hasta'];
+    }
+    if (array_key_exists('estatus', $filters)) {
+      $where[] = "p.estatus = :estatus";
+      $params['estatus'] = (int)$filters['estatus'];
+    }
+    if (array_key_exists('id_cliente', $filters)) {
+      $where[] = "p.id_cliente = :id_cliente";
+      $params['id_cliente'] = (int)$filters['id_cliente'];
+    }
+    if (array_key_exists('id_plan', $filters)) {
+      $where[] = "p.id_plan = :id_plan";
+      $params['id_plan'] = (int)$filters['id_plan'];
+    }
+    if (array_key_exists('id_metodo', $filters)) {
+      $where[] = "p.id_metodo = :id_metodo";
+      $params['id_metodo'] = (int)$filters['id_metodo'];
+    }
+    if ($where) {
+      $sql .= " WHERE " . implode(' AND ', $where);
+    }
+    $sql .= " ORDER BY p.id_pago DESC";
+    $stmt = $db->prepare($sql);
+    $stmt->execute($params);
+    return $stmt->fetchAll(PDO::FETCH_ASSOC);
   }
 
   // Registrar un pago
